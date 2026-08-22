@@ -26,3 +26,16 @@ log loss but substantially improved reliability where it matters: raw
 probabilities in the 60-70% band resolved at 55.7% actual, sigmoid at 61.4%.
 Since the product surfaces probabilities directly, reliability was preferred
 over marginal log loss.
+
+## Feature iteration
+
+| Feature set | Accuracy | Log loss |
+|---|---|---|
+| 10 features (form, goals, shots, rest) | 51.2% | 1.012 |
+| 14 features (+ venue form, h2h, season stage) | 52.7% | 0.999 |
+| Bookmaker favourite | 57.0% | — |
+| Always home | 43.5% | — |
+
+Head-to-head history ranked second in feature importance (0.128), behind only
+away shots on target. Venue-specific form outranked general form for both sides.
+Rest days contributed least (0.030 each) and are candidates for removal.

@@ -5,7 +5,8 @@ from sklearn.metrics import accuracy_score, log_loss, confusion_matrix, classifi
 
 FEATURES = ["home_form", "away_form", "home_gf", "away_gf",
             "home_ga", "away_ga", "home_sot", "away_sot",
-            "home_rest", "away_rest"]
+            "home_rest", "away_rest",
+            "home_venue_form", "away_venue_form", "h2h", "stage"]
 
 def load():
     conn = db.get_connection()
@@ -13,7 +14,9 @@ def load():
         SELECT m.iso_date, m.odds_h, m.odds_d, m.odds_a,
                f.home_form, f.away_form, f.home_gf, f.away_gf,
                f.home_ga, f.away_ga, f.home_sot, f.away_sot,
-               f.home_rest, f.away_rest, f.result
+               f.home_rest, f.away_rest,
+               f.home_venue_form, f.away_venue_form, f.h2h, f.stage,
+               f.result
         FROM features f JOIN matches m ON m.id = f.match_id
         ORDER BY m.iso_date
     """).fetchall()
@@ -65,4 +68,4 @@ print(pd.DataFrame(
 print("\nFeature importance:")
 for name, imp in sorted(zip(FEATURES, model.feature_importances_),
                         key=lambda t: -t[1]):
-    print(f"  {name:12s} {imp:.3f}")
+    print(f"  {name:18s} {imp:.3f}")

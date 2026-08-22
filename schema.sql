@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS features;
+
 CREATE TABLE IF NOT EXISTS matches (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     season TEXT NOT NULL,
@@ -34,7 +36,7 @@ CREATE INDEX IF NOT EXISTS idx_matches_date ON matches(iso_date);
 CREATE INDEX IF NOT EXISTS idx_matches_home ON matches(home_team);
 CREATE INDEX IF NOT EXISTS idx_matches_away ON matches(away_team);
 
-CREATE TABLE IF NOT EXISTS features (
+CREATE TABLE features (
     match_id INTEGER PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
 
     home_form REAL,
@@ -47,6 +49,10 @@ CREATE TABLE IF NOT EXISTS features (
     away_sot REAL,
     home_rest INTEGER,
     away_rest INTEGER,
+    home_venue_form REAL,
+    away_venue_form REAL,
+    h2h REAL,
+    stage INTEGER,
 
     result TEXT NOT NULL
 );
