@@ -2,33 +2,51 @@ CREATE TABLE IF NOT EXISTS matches (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     season TEXT NOT NULL,
     match_date TEXT NOT NULL,
+    iso_date TEXT,
     home_team TEXT NOT NULL,
     away_team TEXT NOT NULL,
 
-    fthg INTEGER,          -- full time home goals
-    ftag INTEGER,          -- full time away goals
-    ftr TEXT,              -- full time result: H, D, or A
-    hthg INTEGER,          -- half time home goals
+    fthg INTEGER,
+    ftag INTEGER,
+    ftr TEXT,
+    hthg INTEGER,
     htag INTEGER,
 
-    hs INTEGER,            -- home shots
-    away_s INTEGER,        -- away shots
-    hst INTEGER,           -- home shots on target
+    hs INTEGER,
+    away_s INTEGER,
+    hst INTEGER,
     ast INTEGER,
-    hc INTEGER,            -- home corners
+    hc INTEGER,
     ac INTEGER,
-    hy INTEGER,            -- home yellows
+    hy INTEGER,
     ay INTEGER,
-    hr INTEGER,            -- home reds
+    hr INTEGER,
     ar INTEGER,
 
-    odds_h REAL,           -- bookmaker odds, our benchmark
+    odds_h REAL,
     odds_d REAL,
     odds_a REAL,
 
     UNIQUE (season, match_date, home_team, away_team)
 );
 
-CREATE INDEX IF NOT EXISTS idx_matches_date ON matches(match_date);
+CREATE INDEX IF NOT EXISTS idx_matches_date ON matches(iso_date);
 CREATE INDEX IF NOT EXISTS idx_matches_home ON matches(home_team);
 CREATE INDEX IF NOT EXISTS idx_matches_away ON matches(away_team);
+
+CREATE TABLE IF NOT EXISTS features (
+    match_id INTEGER PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+
+    home_form REAL,
+    away_form REAL,
+    home_gf REAL,
+    away_gf REAL,
+    home_ga REAL,
+    away_ga REAL,
+    home_sot REAL,
+    away_sot REAL,
+    home_rest INTEGER,
+    away_rest INTEGER,
+
+    result TEXT NOT NULL
+);
