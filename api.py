@@ -51,6 +51,14 @@ class Matches(BaseModel):
 
 # ---------- endpoints ----------
 
+@app.get("/")
+def root():
+    return {
+        "service": "Match Predictor",
+        "docs": "/docs",
+        "endpoints": ["/health", "/teams", "/matches", "/predict"],
+    }
+
 @app.get("/health", response_model=Health)
 def health():
     conn = db.get_connection()
