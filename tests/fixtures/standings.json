@@ -1,0 +1,20 @@
+{
+  "_note": "Hand-written sample in the football-data.org v4 shape, for tests only.",
+  "standings": [
+    {
+      "stage": "REGULAR_SEASON",
+      "type": "TOTAL",
+      "table": [
+        {"position": 1, "team": {"id": 64, "name": "Liverpool FC", "shortName": "Liverpool", "tla": "LIV", "crest": "https://crests.football-data.org/64.png"},
+         "playedGames": 19, "form": "W,W,D,W,W", "won": 14, "draw": 3, "lost": 2, "points": 45, "goalsFor": 40, "goalsAgainst": 15, "goalDifference": 25},
+        {"position": 2, "team": {"id": 57, "name": "Arsenal FC", "shortName": "Arsenal", "tla": "ARS", "crest": "https://crests.football-data.org/57.png"},
+         "playedGames": 19, "form": null, "won": 13, "draw": 4, "lost": 2, "points": 43, "goalsFor": 36, "goalsAgainst": 14, "goalDifference": 22}
+      ]
+    },
+    {
+      "stage": "REGULAR_SEASON",
+      "type": "HOME",
+      "table": []
+    }
+  ]
+}
