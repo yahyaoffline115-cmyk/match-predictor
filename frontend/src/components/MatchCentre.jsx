@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getJSON, usePoll } from '../api'
 import { Ico, Orb, Scorers, Verdict } from './ui'
-import Pitch from './Pitch'
-import { isDone, isLive, isUpcoming, kickoff, pct, shortDate, showsScore, teamName } from '../util'
+import Pitch, { Manager } from './Pitch'
+import { isDone, isLive, isUpcoming, kickoff, kits, pct, shortDate, showsScore, teamName } from '../util'
 
 const TABS = [['forecast', 'FORECAST'], ['lineups', 'LINEUPS'], ['stats', 'STATS'], ['timeline', 'TIMELINE']]
 const GOALS = ['goal', 'pen', 'og']
@@ -209,15 +209,24 @@ function TimelineTab({ d }) {
 
 function LineupsTab({ d }) {
   if (!d.lineups) {
+    const kit = kits(d.match.home, d.match.away)
     return (
+      <>
+        {(d.managers?.home || d.managers?.away) && (
+          <div className="mgr-row">
+            <Manager m={d.managers.home} kit={kit.home} />
+            <Manager m={d.managers.away} kit={kit.away} />
+          </div>
+        )}
       <p className="mc-empty">
         {isUpcoming(d.match)
           ? 'Lineups usually come out about an hour before kick-off. This page checks for them while it is open.'
           : 'No lineups for this match.'}
       </p>
+      </>
     )
   }
-  return <Pitch lineups={d.lineups} home={d.match.home} away={d.match.away} best={d.best} live={isLive(d.match)} />
+  return <Pitch lineups={d.lineups} home={d.match.home} away={d.match.away} best={d.best} live={isLive(d.match)} managers={d.managers} />
 }
 
 export default function MatchCentre({ id, onClose }) {

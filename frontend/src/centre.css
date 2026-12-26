@@ -349,3 +349,31 @@ body { background: var(--page-bg); background-color: var(--paper); background-at
 .feed { text-shadow: 0 0 8px var(--glow); }
 .pill.on, .go, .hero-open, .day.on { box-shadow: 0 4px 14px rgba(var(--accent-rgb), .45), inset 0 1px 0 rgba(255,255,255,.5); }
 .score.live { box-shadow: 0 0 0 2px var(--live), 0 0 14px rgba(255, 46, 147, .45); }
+
+/* ---------- player faces and managers ---------- */
+
+.shirt.has-face { width: 40px; height: 40px; border: 2px solid; }
+.shirt .face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--orb-bg); }
+.shirt .num {
+  position: absolute; left: -8px; bottom: -5px;
+  min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px;
+  display: grid; place-items: center; font: 700 9px var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,.45);
+}
+.thumb {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; font: 700 11px var(--text);
+  box-shadow: 0 1px 3px rgba(var(--shadow-rgb), .25);
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; background: var(--orb-bg); }
+.thumb.big { width: 42px; height: 42px; font-size: 14px; }
+.mgr { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line2); }
+.mgr-text { display: flex; flex-direction: column; min-width: 0; }
+.mgr-text small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.mgr-text b { font-size: 15px; color: var(--ink); }
+.mgr-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 4px 0 6px; }
+.mgr-row .mgr { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+@media (max-width: 600px) { .shirt.has-face { width: 34px; height: 34px; } }
+
+/* the match centre sits over the page, so its glass is more solid than the panels' */
+.mc { background-color: var(--card-strong); }
