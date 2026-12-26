@@ -19,7 +19,7 @@ Every colour is a CSS variable, so a theme is one block of values. Fonts
 
 - **Featured match:** the live game, or else the next kick-off, with scorers and the forecast
 - **Matches:** a strip of the season's match days; each day lists kick-offs, live clocks, scores and forecast bars, and finished games show whether the model called it
-- **Match centre:** open any match (or share its `#match-<id>` link) for the forecast and the numbers behind it, form going in, past meetings, lineups on a pitch with goals, cards, subs and player ratings, team stats and a timeline. Live matches refresh every 30 seconds.
+- **Match centre:** open any match (or share its `#match-<id>` link) for the forecast and the numbers behind it, form going in, past meetings, lineups on a pitch with player photos, goals, cards, subs and ratings, each side's manager, team stats and a timeline. Live matches refresh every 30 seconds.
 - **Player ratings:** PRE-MATCH's own 3–10 ratings, worked out in `feed.rate()` from ESPN's match stats (goals, assists, shots, saves, cards, fouls, goals conceded) and the result. They're a simple open formula, not official ratings.
 - **Table:** live standings with European and relegation zones, recent form and a marker on teams playing now
 - **Model:** how it works, headline accuracy, and an "any matchup" predictor
