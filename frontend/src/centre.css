@@ -377,3 +377,11 @@ body { background: var(--page-bg); background-color: var(--paper); background-at
 
 /* the match centre sits over the page, so its glass is more solid than the panels' */
 .mc { background-color: var(--card-strong); }
+
+/* ---------- photo credits for Wikimedia Commons backups ---------- */
+
+.credits { margin: 10px 2px 0; font-size: 12px; color: var(--soft); }
+.credits summary { cursor: pointer; }
+.credits ul { margin: 6px 0 0; padding-left: 18px; }
+.credits a, .mgr-text .credit a { color: var(--accent-text); }
+.mgr-text .credit { font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--soft); }
