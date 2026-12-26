@@ -6,6 +6,7 @@ probabilities from a calibrated random forest trained on 10+ seasons of results.
 - **Back end:** FastAPI (`api.py`) on Render
 - **Front end:** React + Vite (`frontend/`) on Vercel
 - **Live data:** ESPN's public site API (fixtures, live scores, lineups, team stats, key events, table, crests). No key needed.
+- **Backup photos:** Wikidata and Wikimedia Commons, for players and managers ESPN has no photo of. Openly licensed, and credited in the app.
 - **Model data:** [football-data.co.uk](https://www.football-data.co.uk) results, including shots on target
 
 ## Design
@@ -19,7 +20,7 @@ Every colour is a CSS variable, so a theme is one block of values. Fonts
 
 - **Featured match:** the live game, or else the next kick-off, with scorers and the forecast
 - **Matches:** a strip of the season's match days; each day lists kick-offs, live clocks, scores and forecast bars, and finished games show whether the model called it
-- **Match centre:** open any match (or share its `#match-<id>` link) for the forecast and the numbers behind it, form going in, past meetings, lineups on a pitch with goals, cards, subs and player ratings, team stats and a timeline. Live matches refresh every 30 seconds.
+- **Match centre:** open any match (or share its `#match-<id>` link) for the forecast and the numbers behind it, form going in, past meetings, lineups on a pitch with player photos, goals, cards, subs and ratings, each side's manager, team stats and a timeline. Live matches refresh every 30 seconds.
 - **Player ratings:** PRE-MATCH's own 3–10 ratings, worked out in `feed.rate()` from ESPN's match stats (goals, assists, shots, saves, cards, fouls, goals conceded) and the result. They're a simple open formula, not official ratings.
 - **Table:** live standings with European and relegation zones, recent form and a marker on teams playing now
 - **Model:** how it works, headline accuracy, and an "any matchup" predictor
@@ -30,6 +31,7 @@ Every colour is a CSS variable, so a theme is one block of values. Fonts
 |---|---|
 | `espn.py` | ESPN client. Caches every response (20 seconds while a match is live, longer otherwise) and serves the last good copy if ESPN fails. The feed is unofficial, so it can change without notice. |
 | `feed.py` | Turns ESPN's payloads into PRE-MATCH's shapes: fixtures, the table, lineups laid out by formation, team stats and the timeline. |
+| `photos.py` | Backup photos: Wikidata says who plays for and manages each club, Wikimedia Commons has the openly licensed photos. Loaded in the background, and a photo is only used once its author and licence are known. |
 | `history.py` | Recent form and head-to-head from our own results database, the same games the model learns from. |
 | `fetch.py` | Downloads results from football-data.co.uk into `matches.db`. Safe to re-run: it only adds matches it doesn't have. |
 | `api.py` | On start-up and every 6 hours it re-fetches the current seasons, so forecasts use each team's latest form. |

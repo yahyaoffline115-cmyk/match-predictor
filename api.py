@@ -15,6 +15,7 @@ import espn
 import feed
 import fetch
 import history
+import photos
 import predict as P
 import teams as T
 
@@ -34,6 +35,7 @@ def refresh_data():
         refresh_state["result"] = fetch.refresh_current()
     except Exception as e:  # never let a refresh take the API down
         refresh_state["result"] = f"failed: {e}"
+    photos.refresh()  # who plays for whom, for backup photos; failures are fine
     refresh_state["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     known_teams.cache_clear()
     cached_predict.cache_clear()
@@ -79,6 +81,8 @@ class Health(BaseModel):
     live_last_error: Optional[str] = None
     last_refresh: Optional[str] = None
     refresh_result: Optional[dict | str] = None
+    photo_clubs: int = 0
+    photo_error: Optional[str] = None
 
 class Teams(BaseModel):
     teams: List[str]
@@ -166,8 +170,17 @@ class Standings(BaseModel):
     season: Optional[str] = None
     table: List[TableRow]
 
+class Credit(BaseModel):
+    author: str
+    licence: Optional[str] = None
+    licence_url: Optional[str] = None
+    page: str
+
 class Player(BaseModel):
     name: str
+    photo: Optional[str] = None
+    photo_alt: Optional[str] = None
+    photo_credit: Optional[Credit] = None
     short: Optional[str] = None
     number: Optional[str] = None
     position: Optional[str] = None
@@ -189,6 +202,16 @@ class Lineup(BaseModel):
 class Lineups(BaseModel):
     home: Lineup
     away: Lineup
+
+class Manager(BaseModel):
+    name: str
+    photo: Optional[str] = None
+    photo_alt: Optional[str] = None
+    photo_credit: Optional[Credit] = None
+
+class Managers(BaseModel):
+    home: Optional[Manager] = None
+    away: Optional[Manager] = None
 
 class Best(BaseModel):
     name: str
@@ -249,6 +272,7 @@ class MatchCentre(BaseModel):
     attendance: Optional[int] = None
     lineups: Optional[Lineups] = None
     best: Optional[Best] = None
+    managers: Managers = Managers()
     stats: List[StatRow] = []
     timeline: List[Moment] = []
     inputs: Optional[Inputs] = None
@@ -336,6 +360,34 @@ def with_forecast(fx, known):
     return fx, h, a
 
 
+def add_backup_photos(fx, lineups, managers):
+    """Wikimedia Commons photos for players and managers, used when ESPN has
+    none. Also fills in a manager ESPN doesn't list. Only credited photos."""
+    wanted = []
+    for side in ("home", "away"):
+        squad = photos.squad_for(fx[side])
+        if not squad:
+            continue
+        if lineups:
+            for p in [x for row in lineups[side]["lines"] for x in row] + lineups[side]["bench"]:
+                hit = photos.find(squad["players"], p["name"])
+                if hit:
+                    wanted.append((p, hit["file"]))
+        m = managers.get(side)
+        hit = photos.find(squad["managers"], m["name"]) if m else (squad["managers"] or [None])[0]
+        if hit:
+            if not m:
+                m = managers[side] = {"name": hit["name"], "photo": None}
+            wanted.append((m, hit["file"]))
+    if not wanted:
+        return
+    found = photos.credits([f for _, f in wanted])
+    for target, f in wanted:
+        if found.get(f):
+            target["photo_alt"] = photos.thumb(f)
+            target["photo_credit"] = found[f]
+
+
 def snap(days, target):
     """target if it's a match day, else the next match day (or the last one)."""
     if not days or target in days:
@@ -373,6 +425,8 @@ def health():
         "live_last_error": espn.status["last_error"],
         "last_refresh": refresh_state["last_run"],
         "refresh_result": refresh_state["result"],
+        "photo_clubs": len(photos.state["squads"]),
+        "photo_error": photos.state["error"],
     }
 
 @app.get("/fixtures", response_model=Fixtures)
@@ -404,6 +458,19 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         feed.annotate(lineups, moments)
         best = feed.rate(lineups, fx["score"], fx["status"])
 
+    # managers: from the match's own rosters if ESPN lists them there, else each club's squad page
+    managers = {}
+    for side in ("home", "away"):
+        found = next(filter(None, (feed.manager(r) for r in raw.get("rosters") or [] if r.get("homeAway") == side)), None)
+        if not found and fx[side]["id"]:
+            try:
+                found = feed.manager(espn.team_roster(fx[side]["id"]))
+            except (espn.UpstreamError, espn.NotFound):
+                found = None
+        managers[side] = found
+
+    add_backup_photos(fx, lineups, managers)
+
     day = fx["kickoff"][:10] or None
     inputs = None
     if fx["forecast"]:
@@ -425,6 +492,7 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         **feed.game_info(raw),
         "lineups": lineups,
         "best": best,
+        "managers": managers,
         "stats": feed.stats(raw, home_id),
         "timeline": moments,
         "inputs": inputs,

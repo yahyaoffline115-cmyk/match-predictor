@@ -13,6 +13,7 @@
   --paper: #F3EEFF;
   --page-bg: linear-gradient(135deg, #FFE3F6 0%, #E6E9FF 28%, #DDF8FF 52%, #EFE2FF 76%, #FFE6F3 100%);
   --card: rgba(255, 255, 255, .68);
+  --card-strong: rgba(255, 255, 255, .93);
   --line: rgba(120, 110, 200, .24);
   --line2: rgba(120, 110, 200, .13);
   --hover: rgba(255, 255, 255, .75);
@@ -78,6 +79,7 @@
              radial-gradient(1000px 600px at 100% 10%, rgba(92, 242, 255, .16), transparent 60%),
              linear-gradient(160deg, #0B0724 0%, #140B3F 50%, #1D0B3A 100%);
   --card: rgba(28, 18, 78, .55);
+  --card-strong: rgba(20, 12, 58, .95);
   --line: rgba(160, 150, 255, .2);
   --line2: rgba(160, 150, 255, .1);
   --hover: rgba(70, 50, 170, .35);

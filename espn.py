@@ -42,7 +42,7 @@ def _now():
     return datetime.now(timezone.utc)
 
 
-def _get(url, params=None, ttl=60):
+def _get(url, params=None, ttl=60, timeout=TIMEOUT):
     """GET JSON through the cache. ttl: seconds, or a function of the payload."""
     key = (url, tuple(sorted((params or {}).items())))
     with _lock:
@@ -50,7 +50,7 @@ def _get(url, params=None, ttl=60):
     if hit and hit[0] > time.time():
         return hit[1]
     try:
-        r = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+        r = requests.get(url, params=params, headers=HEADERS, timeout=timeout)
         if r.status_code in (400, 404):
             raise NotFound(url)
         r.raise_for_status()
@@ -124,6 +124,12 @@ def summary(event_id):
 
 def standings():
     return _get(STANDINGS, None, 60)
+
+
+def team_roster(team_id):
+    """A club's squad page. PRE-MATCH only reads the manager from it, so it's
+    kept for 12 hours and given a short timeout."""
+    return _get(f"{SITE}/teams/{team_id}/roster", None, 12 * 3600, timeout=5)
 
 
 def _calendar_day(entry):

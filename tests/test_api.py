@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 import api
 import espn
+import photos
 import sample_feed as S
 
 
@@ -33,6 +34,7 @@ def fake_espn(monkeypatch):
     monkeypatch.setattr(espn, "scoreboard", board)
     monkeypatch.setattr(espn, "standings", S.standings)
     monkeypatch.setattr(espn, "summary", lambda eid: S.summary(eid))
+    monkeypatch.setattr(espn, "team_roster", S.team_roster)
     return seen
 
 
@@ -86,6 +88,46 @@ def test_match_centre(client, fake_espn):
     assert [row["label"] for row in body["inputs"]["rows"]][0] == "Points per game, last 5"
     assert len(body["form"]["home"]) == 5 and body["form"]["home"][-1]["result"] in "WDL"
     assert body["h2h"] and {body["h2h"][0]["home_team"], body["h2h"][0]["away_team"]} == {"Man United", "Liverpool"}
+
+
+def test_match_centre_managers_and_photos(client, fake_espn):
+    body = client.get("/match/740901").json()
+    assert body["managers"]["home"]["name"] == "Ruben Amorim"
+    assert body["managers"]["away"]["name"] == "Arne Slot"
+    keeper = body["lineups"]["home"]["lines"][0][0]
+    assert keeper["photo"].endswith("/players/full/36031.png")
+    spurs = client.get("/match/740902").json()
+    assert spurs["managers"] == {"home": None, "away": None}  # not listed: left out, no error
+
+
+def test_backup_photos_and_managers_from_wikidata(client, fake_espn, monkeypatch):
+    monkeypatch.setitem(photos.state, "squads", photos.parse(S.WIKIDATA))
+    credit = {"author": "Jane Doe", "licence": "CC BY-SA 4.0", "licence_url": None, "page": "https://commons/x"}
+    monkeypatch.setattr(photos, "credits", lambda files: {f: credit for f in files})
+    body = client.get("/match/740902").json()  # Spurs v Wolves: ESPN lists no managers
+    assert body["managers"]["home"]["name"] == "Thomas Frank"
+    assert body["managers"]["home"]["photo_alt"].startswith("https://commons.wikimedia.org/wiki/Special:FilePath/")
+    assert body["managers"]["home"]["photo_credit"]["author"] == "Jane Doe"
+    striker = [p for p in body["lineups"]["away"]["lines"][-1]][0]
+    assert striker["name"] == "Jorgen Strand Larsen" and striker["photo_alt"]  # ø matched to o
+    assert client.get("/health").json()["photo_clubs"] == 4
+
+
+def test_uncredited_photos_are_not_used(client, fake_espn, monkeypatch):
+    monkeypatch.setitem(photos.state, "squads", photos.parse(S.WIKIDATA))
+    monkeypatch.setattr(photos, "credits", lambda files: {f: None for f in files})
+    body = client.get("/match/740902").json()
+    assert body["managers"]["home"]["photo_alt"] is None
+    assert all(p["photo_alt"] is None for row in body["lineups"]["home"]["lines"] for p in row)
+
+
+def test_managers_are_optional_when_espn_fails(client, fake_espn, monkeypatch):
+    def down(team_id):
+        raise espn.UpstreamError("timeout")
+
+    monkeypatch.setattr(espn, "team_roster", down)
+    r = client.get("/match/740901")
+    assert r.status_code == 200 and r.json()["managers"]["home"] is None
 
 
 def test_match_centre_before_kick_off(client, fake_espn):
