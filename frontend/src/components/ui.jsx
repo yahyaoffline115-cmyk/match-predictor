@@ -32,8 +32,8 @@ export function Section({ id, label, title, aside, children, className = '' }) {
 export function Logo() {
   return (
     <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true">
-      <circle cx="17" cy="17" r="15" fill="#DCE5F3" stroke="var(--accent)" strokeWidth="2" />
-      <ellipse cx="17" cy="9" rx="9" ry="4.5" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="17" cy="17" r="15" fill="var(--logo-fill)" stroke="var(--accent)" strokeWidth="2" />
+      <ellipse cx="17" cy="9" rx="9" ry="4.5" fill="var(--logo-hi)" opacity="0.85" />
       <path d="M17 8.5l2.1 6.4H26l-5.5 4 2.1 6.4L17 21.3l-5.6 4 2.1-6.4-5.5-4h6.9z" fill="var(--accent)" />
     </svg>
   )
@@ -46,7 +46,7 @@ export function HeroBar({ fc, home, away }) {
       <div className="hero-bar" role="img"
         aria-label={`${teamName(home)} win ${pct(fc.home_win)} percent, draw ${pct(fc.draw)} percent, ${teamName(away)} win ${pct(fc.away_win)} percent`}>
         <span className="gel" style={{ flex: fc.home_win, backgroundColor: 'var(--home)' }} />
-        <span className="gel" style={{ flex: fc.draw, backgroundColor: '#C9D2E0' }} />
+        <span className="gel" style={{ flex: fc.draw, backgroundColor: 'var(--draw)' }} />
         <span className="gel" style={{ flex: fc.away_win, backgroundColor: 'var(--away)' }} />
       </div>
       <div className="hero-fc-nums">
