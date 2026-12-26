@@ -7,7 +7,6 @@ import { Logo } from './components/ui'
 import Featured from './components/Featured'
 import Matches from './components/Matches'
 import MatchCentre from './components/MatchCentre'
-import MathLab from './components/MathLab'
 import Model from './components/Model'
 import Standings from './components/Standings'
 
@@ -104,7 +103,6 @@ export default function App() {
           <nav aria-label="Sections" className="pills">
             <a href="#matches" className="pill on gel">MATCHES</a>
             <a href="#table" className="pill">TABLE</a>
-            <a href="#math" className="pill">MATH</a>
             <a href="#model" className="pill">MODEL</a>
           </nav>
           <div className="top-tools">
@@ -130,7 +128,6 @@ export default function App() {
         {featured && <Featured f={featured} />}
         {view && <Matches data={view} homeDay={home?.date} busy={busy} onDay={openDay} />}
         <Standings liveTeams={liveTeams} />
-        <MathLab />
         <Model />
 
         <footer className="foot">
