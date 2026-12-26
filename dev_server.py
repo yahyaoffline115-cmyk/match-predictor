@@ -28,6 +28,7 @@ espn.match_days = lambda: (sorted({espn._calendar_day(c) for c in S.calendar(TOD
 espn.scoreboard = lambda day: S.scoreboard(day)
 espn.summary = lambda eid: S.summary(eid, TODAY)
 espn.standings = S.standings
+espn.team_roster = S.team_roster
 
 if __name__ == "__main__":
     uvicorn.run(api.app, host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))

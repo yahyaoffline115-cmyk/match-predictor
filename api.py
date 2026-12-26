@@ -168,6 +168,7 @@ class Standings(BaseModel):
 
 class Player(BaseModel):
     name: str
+    photo: Optional[str] = None
     short: Optional[str] = None
     number: Optional[str] = None
     position: Optional[str] = None
@@ -189,6 +190,14 @@ class Lineup(BaseModel):
 class Lineups(BaseModel):
     home: Lineup
     away: Lineup
+
+class Manager(BaseModel):
+    name: str
+    photo: Optional[str] = None
+
+class Managers(BaseModel):
+    home: Optional[Manager] = None
+    away: Optional[Manager] = None
 
 class Best(BaseModel):
     name: str
@@ -249,6 +258,7 @@ class MatchCentre(BaseModel):
     attendance: Optional[int] = None
     lineups: Optional[Lineups] = None
     best: Optional[Best] = None
+    managers: Managers = Managers()
     stats: List[StatRow] = []
     timeline: List[Moment] = []
     inputs: Optional[Inputs] = None
@@ -404,6 +414,17 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         feed.annotate(lineups, moments)
         best = feed.rate(lineups, fx["score"], fx["status"])
 
+    # managers: from the match's own rosters if ESPN lists them there, else each club's squad page
+    managers = {}
+    for side in ("home", "away"):
+        found = next(filter(None, (feed.manager(r) for r in raw.get("rosters") or [] if r.get("homeAway") == side)), None)
+        if not found and fx[side]["id"]:
+            try:
+                found = feed.manager(espn.team_roster(fx[side]["id"]))
+            except (espn.UpstreamError, espn.NotFound):
+                found = None
+        managers[side] = found
+
     day = fx["kickoff"][:10] or None
     inputs = None
     if fx["forecast"]:
@@ -425,6 +446,7 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         **feed.game_info(raw),
         "lineups": lineups,
         "best": best,
+        "managers": managers,
         "stats": feed.stats(raw, home_id),
         "timeline": moments,
         "inputs": inputs,
