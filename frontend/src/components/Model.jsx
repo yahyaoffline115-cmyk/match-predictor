@@ -80,6 +80,9 @@ function Predictor() {
           <PredBar label={result.home_team} crest={crests[result.home_team] ?? null} value={result.probabilities.home_win} color="var(--home)" />
           <PredBar label="Draw" value={result.probabilities.draw} color="var(--draw)" />
           <PredBar label={result.away_team} crest={crests[result.away_team] ?? null} value={result.probabilities.away_win} color="var(--away)" />
+          {result.predicted && (
+            <p className="pred-score">Predicted score <b>{result.home_team} {result.predicted.home}–{result.predicted.away} {result.away_team}</b></p>
+          )}
         </div>
       )}
     </div>

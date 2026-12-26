@@ -38,6 +38,8 @@ function MatchRow({ f }) {
   const scored = showsScore(f)
   const result = isDone(f) ? outcome(f.score) : null
   const st = statusText(f)
+  const pred = f.predicted ? `${f.predicted.home}–${f.predicted.away}` : null
+  const exact = Boolean(result && f.predicted && f.score.home === f.predicted.home && f.score.away === f.predicted.away)
 
   return (
     <li>
@@ -67,11 +69,12 @@ function MatchRow({ f }) {
               <span className="d" style={{ flex: f.forecast.draw }} />
               <span className="gel a" style={{ flex: f.forecast.away_win }} />
             </div>
-            {result && (
+            {result ? (
               <div className={result === f.most_likely ? 'call hit' : 'call miss'}>
-                {result === f.most_likely ? 'Model called it ✓' : 'Model missed ✗'}
+                {exact ? 'Exact score ✓' : result === f.most_likely ? 'Model called it ✓' : 'Model missed ✗'}
+                {pred && !exact && <span className="was"> · predicted {pred}</span>}
               </div>
-            )}
+            ) : pred && <div className="call pred">Predicted score <b>{pred}</b></div>}
           </div>
         ) : (
           <div className="m-fc none">{f.note || 'No forecast'}</div>
