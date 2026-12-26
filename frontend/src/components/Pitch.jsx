@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Ico } from './ui'
 import { inkOn, kits, teamName } from '../util'
 
@@ -25,10 +26,42 @@ function Marks({ p, showOff = true }) {
   )
 }
 
+// A small round photo, or the fallback text (shirt number, initials) if there's none or it won't load
+function Thumb({ src, kit, label, big = false }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className={`thumb ${big ? 'big' : ''}`} style={{ backgroundColor: kit, color: inkOn(kit) }}>
+      {src && !failed
+        ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        : label}
+    </span>
+  )
+}
+
+export function Manager({ m, kit }) {
+  if (!m) return null
+  const initials = m.name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+  return (
+    <div className="mgr">
+      <Thumb src={m.photo} kit={kit} label={initials} big />
+      <span className="mgr-text"><small>Manager</small><b>{m.name}</b></span>
+    </div>
+  )
+}
+
 function Man({ p, kit }) {
+  const [noFace, setNoFace] = useState(false)
+  const face = p.photo && !noFace
+  const ink = inkOn(kit)
   return (
     <div className="man">
-      <span className="shirt gel" style={{ backgroundColor: kit, color: inkOn(kit) }}>{p.number}<Rating value={p.rating} /></span>
+      <span className={`shirt gel ${face ? 'has-face' : ''}`} style={{ backgroundColor: kit, color: ink, borderColor: kit }}>
+        {face
+          ? <img className="face" src={p.photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setNoFace(true)} />
+          : p.number}
+        {face && <span className="num" style={{ backgroundColor: kit, color: ink }}>{p.number}</span>}
+        <Rating value={p.rating} />
+      </span>
       <span className="man-name" title={p.name}><Star p={p} />{surname(p)}</span>
       <Marks p={p} />
     </div>
@@ -50,14 +83,15 @@ function Half({ side, lineup, kit }) {
   )
 }
 
-function Bench({ team, players }) {
+function Bench({ team, players, kit, manager }) {
   return (
     <div className="bench-col">
+      <Manager m={manager} kit={kit} />
       <div className="bench-head">{teamName(team)} bench</div>
       <ul>
         {players.map(p => (
           <li key={`${p.number}-${p.name}`} className={p.sub_on != null ? 'used' : ''}>
-            <span className="bn">{p.number}</span>
+            <Thumb src={p.photo} kit={kit} label={p.number} />
             <span className="bname"><Star p={p} />{p.name}</span>
             {p.sub_on != null && <span className="on" title="Came on">▲{p.sub_on}</span>}
             <Marks p={p} />
@@ -69,7 +103,7 @@ function Bench({ team, players }) {
   )
 }
 
-export default function Pitch({ lineups, home, away, best, live }) {
+export default function Pitch({ lineups, home, away, best, live, managers }) {
   const kit = kits(home, away)
   return (
     <div className="lineups">
@@ -98,8 +132,8 @@ export default function Pitch({ lineups, home, away, best, live }) {
       )}
       </div>
       <div className="bench">
-        <Bench team={home} players={lineups.home.bench} />
-        <Bench team={away} players={lineups.away.bench} />
+        <Bench team={home} players={lineups.home.bench} kit={kit.home} manager={managers?.home} />
+        <Bench team={away} players={lineups.away.bench} kit={kit.away} manager={managers?.away} />
       </div>
     </div>
   )
