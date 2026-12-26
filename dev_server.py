@@ -20,6 +20,7 @@ import uvicorn  # noqa: E402
 
 import api  # noqa: E402
 import espn  # noqa: E402
+import photos  # noqa: E402
 import sample_feed as S  # noqa: E402
 
 TODAY = date.today()
@@ -29,6 +30,9 @@ espn.scoreboard = lambda day: S.scoreboard(day)
 espn.summary = lambda eid: S.summary(eid, TODAY)
 espn.standings = S.standings
 espn.team_roster = S.team_roster
+photos.state["squads"] = photos.parse(S.WIKIDATA)
+photos.credits = lambda files: {f: {"author": "Sample photographer", "licence": "CC BY-SA 4.0",
+                                    "licence_url": None, "page": "https://commons.wikimedia.org"} for f in files}
 
 if __name__ == "__main__":
     uvicorn.run(api.app, host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))
