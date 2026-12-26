@@ -82,6 +82,7 @@ class Health(BaseModel):
 
 class Teams(BaseModel):
     teams: List[str]
+    crests: dict[str, str] = {}
 
 class Probabilities(BaseModel):
     home_win: float = Field(..., ge=0, le=1)
@@ -208,6 +209,7 @@ class Result(BaseModel):
     gf: int
     ga: int
     result: str
+    crest: Optional[str] = None
 
 class Meeting(BaseModel):
     date: str
@@ -215,6 +217,8 @@ class Meeting(BaseModel):
     away_team: str
     home_goals: int
     away_goals: int
+    home_crest: Optional[str] = None
+    away_crest: Optional[str] = None
 
 class InputRow(BaseModel):
     label: str
@@ -268,6 +272,31 @@ def form_guide():
     return history.form_guide()
 
 
+# Our dataset's team names -> crest URLs, learned from ESPN as teams turn up,
+# so form lists, past meetings and the predictor can show crests too.
+crest_book = {}
+_crest_checked = [0.0]
+
+
+def learn_crest(team):
+    if team.get("crest") and team.get("display_name"):
+        crest_book[team["display_name"]] = team["crest"]
+
+
+def crests():
+    """The crest book, topped up from the live table when it's thin."""
+    if len(crest_book) < 20 and time.time() - _crest_checked[0] > 600:
+        _crest_checked[0] = time.time()
+        try:
+            rows, _ = feed.table(espn.standings())
+        except (espn.UpstreamError, espn.NotFound):
+            rows = []
+        known = known_teams()
+        for r in rows:
+            learn_crest(dict(r["team"], display_name=T.to_dataset_name(r["team"], known) or r["team"]["name"]))
+    return crest_book
+
+
 def name_teams(fx, known):
     """Add our dataset's names (good short labels, like "Wolves") and return them."""
     names = []
@@ -275,6 +304,7 @@ def name_teams(fx, known):
         t = fx[side] = dict(fx[side])
         name = T.to_dataset_name(t, known)
         t["display_name"] = name or t.get("short_name") or t["name"]
+        learn_crest(t)
         names.append(name)
     return names
 
@@ -372,6 +402,14 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         except ValueError:
             pass
 
+    book = crests()
+    form = {"home": history.recent(h, day) if h else [], "away": history.recent(a, day) if a else []}
+    for r in form["home"] + form["away"]:
+        r["crest"] = book.get(r["opponent"])
+    meetings = history.meetings(h, a, day) if h and a else []
+    for x in meetings:
+        x["home_crest"], x["away_crest"] = book.get(x["home_team"]), book.get(x["away_team"])
+
     return {
         "match": fx,
         **feed.game_info(raw),
@@ -379,9 +417,8 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         "stats": feed.stats(raw, home_id),
         "timeline": moments,
         "inputs": inputs,
-        "form": {"home": history.recent(h, day) if h else [],
-                 "away": history.recent(a, day) if a else []},
-        "h2h": history.meetings(h, a, day) if h and a else [],
+        "form": form,
+        "h2h": meetings,
     }
 
 @app.get("/standings", response_model=Standings)
@@ -394,6 +431,7 @@ def standings():
         name = T.to_dataset_name(r["team"], known)
         r["team"]["display_name"] = name or r["team"].get("short_name") or r["team"]["name"]
         r["form"] = guide.get(name, [])
+        learn_crest(r["team"])
     return {"season": season, "table": rows}
 
 @app.get("/teams", response_model=Teams)
@@ -405,7 +443,9 @@ def teams():
         ORDER BY team
     """).fetchall()
     conn.close()
-    return {"teams": [r["team"] for r in rows]}
+    names = [r["team"] for r in rows]
+    book = crests()
+    return {"teams": names, "crests": {n: book[n] for n in names if n in book}}
 
 @app.get("/matches", response_model=Matches)
 def recent_matches(
