@@ -4,6 +4,7 @@ The tests and dev_server.py use these instead of calling ESPN. The clubs are
 real; every score, lineup, stat and table position here is invented.
 """
 from datetime import date, timedelta
+from urllib.parse import quote
 
 DAY = date(2026, 12, 26)
 LOGO = "https://a.espncdn.com/i/teamlogos/soccer/500/{}.png"
@@ -263,6 +264,34 @@ MANAGERS = {
     "360": {"coach": [{"id": "9101", "firstName": "Ruben", "lastName": "Amorim"}]},
     "364": {"team": {"coach": {"id": "9102", "displayName": "Arne Slot"}}},
 }
+
+
+def _wd(club, person, role, file):
+    return {"clubLabel": {"value": club}, "personLabel": {"value": person}, "role": {"value": role},
+            "image": {"value": "http://commons.wikimedia.org/wiki/Special:FilePath/" + quote(file)}}
+
+
+# Rows shaped like Wikidata's SPARQL results (the photo file names are made up)
+WIKIDATA = [
+    _wd("Manchester United F.C.", "Bruno Fernandes", "player", "Bruno Fernandes 2023.jpg"),
+    _wd("Manchester United F.C.", "Bruno Fernandes", "player", "Bruno Fernandes 2019.jpg"),
+    _wd("Liverpool F.C.", "Alisson Becker", "player", "Alisson Becker 2022.jpg"),
+    _wd("Liverpool F.C.", "Ibrahima Konaté", "player", "Ibrahima Konaté.jpg"),
+    _wd("Liverpool F.C.", "Arne Slot", "manager", "Arne Slot 2024.jpg"),
+    _wd("Tottenham Hotspur F.C.", "Dominic Solanke", "player", "Dominic Solanke 2024.jpg"),
+    _wd("Tottenham Hotspur F.C.", "Thomas Frank", "manager", "Thomas Frank 2025.jpg"),
+    _wd("Wolverhampton Wanderers F.C.", "Jørgen Strand Larsen", "player", "Jørgen Strand Larsen.jpg"),
+    _wd("Wolverhampton Wanderers F.C.", "Q123456", "player", "Nameless.jpg"),
+]
+
+# Commons API reply for credits: one file credited, one missing
+COMMONS = {"query": {"pages": [
+    {"title": "File:Bruno Fernandes 2023.jpg", "imageinfo": [{"extmetadata": {
+        "Artist": {"value": '<a href="//commons.wikimedia.org/wiki/User:JD">Jane&nbsp;Doe</a>'},
+        "LicenseShortName": {"value": "CC BY-SA 4.0"},
+        "LicenseUrl": {"value": "https://creativecommons.org/licenses/by-sa/4.0"}}}]},
+    {"title": "File:Missing photo.jpg", "missing": True},
+]}}
 
 
 def team_roster(team_id):
