@@ -78,7 +78,7 @@ function Predictor() {
       {result && (
         <div className="pred-out">
           <PredBar label={result.home_team} crest={crests[result.home_team] ?? null} value={result.probabilities.home_win} color="var(--home)" />
-          <PredBar label="Draw" value={result.probabilities.draw} color="#C9D2E0" />
+          <PredBar label="Draw" value={result.probabilities.draw} color="var(--draw)" />
           <PredBar label={result.away_team} crest={crests[result.away_team] ?? null} value={result.probabilities.away_win} color="var(--away)" />
         </div>
       )}
