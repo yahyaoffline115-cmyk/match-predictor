@@ -1,60 +1,63 @@
 /* PRE-MATCH, Y2K edition: chrome type, gel buttons, CRT-blue screens. */
 
 :root {
-  /* black and gold, day: warm off-white pages, charcoal screens, gold accents */
-  --accent: #C9A227;
-  --accent-hover: #B38F1D;
-  --accent-rgb: 201, 162, 39;
-  --accent-text: #8C6D0E;
-  --on-accent: #17171C;
-  --ink: #17171C;
-  --soft: #6B6A73;
-  --body: #3E3D45;
-  --paper: #F4F1EA;
-  --card: #FFFDF8;
-  --line: #E4DED0;
-  --line2: #EFEBE1;
-  --hover: #F8F4EA;
-  --chip: #EDE7D8;
-  --screen: #15151A;
-  --scr-edge: #2A2A33;
-  --scr-ink: #F2EEE3;
-  --scr-bright: #FFF9EC;
-  --scr-soft: #B5B2A8;
-  --scr-dim: #8C8A82;
-  --scr-line: #34343E;
-  --scr-input: #1E1E25;
-  --grid: rgba(232, 199, 102, .07);
-  --glow: #E8C766;
-  --hot: #F3C969;
-  --live: #D2382F;
-  --on-live: #FFF9EC;
-  --home: #C9A227;
-  --home-text: #8C6D0E;
-  --away: #4A5D7E;
-  --draw: #B9B5AA;
-  --good: #2F7D4A;
-  --bad: #B23A3A;
-  --scr-good: #7FD69B;
-  --scr-bad: #F29B92;
-  --win-bg: #E3F1E6;
-  --draw-bg: #EEEBE3;
-  --loss-bg: #F6E1DF;
-  --z-ucl: #C9A227;
-  --z-uel: #E07B39;
-  --z-uecl: #3E9B6A;
-  --z-rel: #C0392B;
-  --lamp1: #E5534B;
-  --lamp2: #E8C766;
-  --lamp3: #6CC489;
+  /* super Y2K, day: holographic pastels, frosted glass, cyber blue and hot pink */
+  --accent: #2F6BFF;
+  --accent-hover: #1F55E8;
+  --accent-rgb: 47, 107, 255;
+  --accent-text: #2350D9;
+  --on-accent: #FFFFFF;
+  --ink: #1A1446;
+  --soft: #5F5A86;
+  --body: #3B3566;
+  --paper: #F3EEFF;
+  --page-bg: linear-gradient(135deg, #FFE3F6 0%, #E6E9FF 28%, #DDF8FF 52%, #EFE2FF 76%, #FFE6F3 100%);
+  --card: rgba(255, 255, 255, .68);
+  --line: rgba(120, 110, 200, .24);
+  --line2: rgba(120, 110, 200, .13);
+  --hover: rgba(255, 255, 255, .75);
+  --chip: rgba(120, 140, 255, .16);
+  --screen: #140B3F;
+  --scr-edge: #3A2A8A;
+  --scr-ink: #F4F0FF;
+  --scr-bright: #FFFFFF;
+  --scr-soft: #BDB5EA;
+  --scr-dim: #9188C9;
+  --scr-line: #3B2F86;
+  --scr-input: #1E1456;
+  --grid: rgba(92, 242, 255, .12);
+  --glow: #5CF2FF;
+  --hot: #FF4FB8;
+  --live: #FF2E93;
+  --on-live: #FFFFFF;
+  --home: #2F6BFF;
+  --home-text: #2350D9;
+  --away: #FF3EA5;
+  --away-text: #D4127F;
+  --draw: #C9CEE6;
+  --good: #12935A;
+  --bad: #D1245F;
+  --scr-good: #B6FF3B;
+  --scr-bad: #FF8FC7;
+  --win-bg: #DBFBE9;
+  --draw-bg: rgba(140, 140, 200, .16);
+  --loss-bg: #FFE0EF;
+  --z-ucl: #2F6BFF;
+  --z-uel: #FF9A2E;
+  --z-uecl: #19C37D;
+  --z-rel: #FF2E6E;
+  --lamp1: #FF4FB8;
+  --lamp2: #FFE14D;
+  --lamp3: #6CFFB0;
   --orb-bg: #FFFFFF;
-  --orb-ring: #E6DFCC;
-  --logo-fill: #F4ECD2;
+  --orb-ring: #E0E4FF;
+  --logo-fill: #E6EBFF;
   --logo-hi: #FFFFFF;
-  --shadow-rgb: 23, 23, 28;
-  --backdrop: rgba(10, 10, 14, .6);
-  --pitch-line: rgba(232, 199, 102, .28);
-  --chrome: linear-gradient(180deg, #FFF6D6 0%, #F1D98A 38%, #A07E1C 50%, #E9CD72 62%, #FFF6D6 100%);
+  --shadow-rgb: 60, 40, 140;
+  --backdrop: rgba(20, 10, 60, .45);
+  --pitch-line: rgba(92, 242, 255, .35);
+  --chrome: linear-gradient(180deg, #FFFFFF 0%, #E9F1FF 32%, #9DA8D6 50%, #F6DBFF 66%, #FFFFFF 100%);
+  --iri: linear-gradient(90deg, #2F6BFF 0%, #9B5CFF 50%, #FF3EA5 100%);
   --display: Michroma, sans-serif;
   --text: 'Chakra Petch', system-ui, sans-serif;
   --pixel: Silkscreen, monospace;
@@ -62,44 +65,48 @@
 }
 
 [data-theme="night"] {
-  /* black and gold, night: true black with brighter gold */
-  --accent: #D9B23A;
-  --accent-hover: #E8C55A;
-  --accent-rgb: 217, 178, 58;
-  --accent-text: #E8C766;
-  --on-accent: #0B0B0D;
-  --ink: #F2EEE3;
-  --soft: #9C998F;
-  --body: #CFCBC0;
-  --paper: #000000;
-  --card: #111114;
-  --line: #26262C;
-  --line2: #1B1B20;
-  --hover: #17171B;
-  --chip: #1F1F25;
-  --screen: #0B0B0E;
-  --scr-line: #30303A;
-  --scr-input: #16161B;
-  --live: #E04A3F;
-  --home: #D9B23A;
-  --home-text: #E8C766;
-  --away: #7088B0;
-  --draw: #6E6B64;
-  --good: #7FD69B;
-  --bad: #F29B92;
-  --win-bg: #15291C;
-  --draw-bg: #1E1E22;
-  --loss-bg: #2E1716;
-  --z-ucl: #D9B23A;
-  --z-uel: #F08C4A;
-  --z-uecl: #4FB37E;
-  --z-rel: #E0574A;
-  --orb-bg: #F4F1EA;
-  --orb-ring: #2E2E36;
-  --logo-fill: #1F1F25;
-  --logo-hi: #F4F1EA;
+  /* super Y2K, night: deep-space indigo with neon glows */
+  --accent: #4F86FF;
+  --accent-hover: #6B9AFF;
+  --accent-rgb: 79, 134, 255;
+  --accent-text: #8FB2FF;
+  --ink: #F1ECFF;
+  --soft: #A69FD6;
+  --body: #D6D0F5;
+  --paper: #0B0724;
+  --page-bg: radial-gradient(1200px 600px at 10% -10%, rgba(255, 62, 165, .22), transparent 60%),
+             radial-gradient(1000px 600px at 100% 10%, rgba(92, 242, 255, .16), transparent 60%),
+             linear-gradient(160deg, #0B0724 0%, #140B3F 50%, #1D0B3A 100%);
+  --card: rgba(28, 18, 78, .55);
+  --line: rgba(160, 150, 255, .2);
+  --line2: rgba(160, 150, 255, .1);
+  --hover: rgba(70, 50, 170, .35);
+  --chip: rgba(110, 120, 255, .22);
+  --screen: #090522;
+  --scr-line: #33287A;
+  --scr-input: #140C40;
+  --live: #FF3E9E;
+  --home: #4F86FF;
+  --home-text: #8FB2FF;
+  --away: #FF5BB8;
+  --away-text: #FF8FD0;
+  --draw: #6F6A9C;
+  --good: #6CFFB0;
+  --bad: #FF8FC7;
+  --win-bg: rgba(40, 200, 120, .18);
+  --draw-bg: rgba(140, 140, 220, .14);
+  --loss-bg: rgba(255, 60, 150, .18);
+  --z-ucl: #4F86FF;
+  --z-uel: #FFAE4F;
+  --z-uecl: #3BE39A;
+  --z-rel: #FF4F86;
+  --orb-bg: #F4F1FF;
+  --orb-ring: #3A2F86;
+  --logo-fill: #241A66;
+  --logo-hi: #F4F1FF;
   --shadow-rgb: 0, 0, 0;
-  --backdrop: rgba(0, 0, 0, .72);
+  --backdrop: rgba(5, 2, 20, .7);
+  --iri: linear-gradient(90deg, #6FA0FF 0%, #B98CFF 50%, #FF7CC8 100%);
   color-scheme: dark;
 }
 
@@ -338,7 +345,7 @@ button { font-family: inherit; }
 .m-fc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font: 700 13px var(--text); }
 .m-fc-nums .h { color: var(--home-text); }
 .m-fc-nums .c { text-align: center; color: var(--soft); }
-.m-fc-nums .a { text-align: right; color: var(--away); }
+.m-fc-nums .a { text-align: right; color: var(--away-text); }
 .m-fc-bar { margin-top: 6px; display: flex; gap: 2px; height: 8px; }
 .m-fc-bar span:first-child { border-radius: 999px 0 0 999px; }
 .m-fc-bar span:last-child { border-radius: 0 999px 999px 0; }
