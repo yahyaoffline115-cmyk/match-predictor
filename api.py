@@ -2,7 +2,6 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
-from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import List, Optional
@@ -43,6 +42,7 @@ def refresh_data():
     known_teams.cache_clear()
     cached_predict.cache_clear()
     cached_goals_model.cache_clear()
+    cached_projections.cache_clear()
     form_guide.cache_clear()
 
 
@@ -98,11 +98,16 @@ class Probabilities(BaseModel):
     draw: float = Field(..., ge=0, le=1)
     away_win: float = Field(..., ge=0, le=1)
 
+class Scoreline(BaseModel):
+    home: int
+    away: int
+
 class Prediction(BaseModel):
     home_team: str
     away_team: str
     probabilities: Probabilities
     most_likely: str
+    predicted: Optional[Scoreline] = None
 
 class Match(BaseModel):
     date: str
@@ -148,6 +153,7 @@ class Fixture(BaseModel):
     venue: Optional[str] = None
     forecast: Optional[Probabilities] = None
     most_likely: Optional[str] = None
+    predicted: Optional[Scoreline] = None
     note: Optional[str] = None
 
 class Fixtures(BaseModel):
@@ -281,35 +287,33 @@ class GoalsForecast(BaseModel):
     home_xg: float
     away_xg: float
     outcome: Probabilities
+    predicted: Scoreline
+    btts: float
+    over_2_5: float
+    home_clean_sheet: float
+    away_clean_sheet: float
     top: List[ScoreChance]
     grid: List[List[float]]
     rho: float
 
-class RatingRow(BaseModel):
-    rank: int
+class Projection(BaseModel):
+    position: int
     team: str
-    rating: float
+    crest: Optional[str] = None
     played: int
-    attack: Optional[float] = None
-    defence: Optional[float] = None
+    points: int
+    expected_points: float
+    title: float = Field(..., ge=0, le=1)
+    top4: float = Field(..., ge=0, le=1)
+    relegation: float = Field(..., ge=0, le=1)
+    positions: List[float]
 
-class Ratings(BaseModel):
+class Projections(BaseModel):
     season: Optional[str] = None
-    teams: List[RatingRow]
-
-class ChainStep(BaseModel):
-    date: str
-    home_team: str
-    away_team: str
-    home_goals: int
-    away_goals: int
-    winner: str
-    loser: str
-
-class Chain(BaseModel):
-    start: str
-    goal: str
-    steps: List[ChainStep]
+    through: str
+    games_left: int
+    sims: int
+    teams: List[Projection]
 
 class MatchCentre(BaseModel):
     match: Fixture
@@ -350,6 +354,21 @@ def cached_predict(home, away, match_date):
 def cached_goals_model(day):
     """The goals model fitted on results before `day`, so it never sees the match it predicts."""
     return mathlab.goals_model(day)
+
+
+def goals_forecast(home, away, day, pick=None):
+    """The goals model's forecast from results before `day`, or None for a team it doesn't know."""
+    try:
+        return mathlab.forecast(cached_goals_model(day), home, away, pick)
+    except (KeyError, ValueError):
+        return None  # a team without enough recent league games
+
+
+@lru_cache(maxsize=4)
+def cached_projections(season, upto):
+    """Simulate the rest of `season` from its results before `upto` (same data, same answer)."""
+    played = mathlab.results(season=season, before=upto)
+    return mathlab.simulate_season(cached_goals_model(upto), played, seed=int(upto.replace("-", "")))
 
 
 def season_label(code):
@@ -399,7 +418,7 @@ def name_teams(fx, known):
 
 
 def with_forecast(fx, known):
-    fx = dict(fx, forecast=None, most_likely=None, note=None)
+    fx = dict(fx, forecast=None, most_likely=None, predicted=None, note=None)
     h, a = name_teams(fx, known)
     if fx["status"] == "CANCELLED":
         fx["note"] = "Cancelled"
@@ -412,6 +431,8 @@ def with_forecast(fx, known):
             p = cached_predict(h, a, fx["kickoff"][:10])
             fx["forecast"] = {"home_win": p["H"], "draw": p["D"], "away_win": p["A"]}
             fx["most_likely"] = max(p, key=p.get)
+            goals = goals_forecast(h, a, fx["kickoff"][:10], fx["most_likely"])
+            fx["predicted"] = goals and goals["predicted"]  # the likeliest score for that result
         except ValueError:
             fx["note"] = NO_HISTORY
     return fx, h, a
@@ -484,8 +505,8 @@ def root():
     return {
         "service": "PRE-MATCH",
         "docs": "/docs",
-        "endpoints": ["/health", "/fixtures", "/match/{id}", "/standings", "/ratings",
-                      "/chain", "/teams", "/matches", "/predict"],
+        "endpoints": ["/health", "/fixtures", "/match/{id}", "/standings", "/projections",
+                      "/teams", "/matches", "/predict"],
     }
 
 @app.get("/health", response_model=Health)
@@ -562,12 +583,7 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
     for x in meetings:
         x["home_crest"], x["away_crest"] = book.get(x["home_team"]), book.get(x["away_team"])
 
-    goals = None
-    if h and a and day:
-        try:
-            goals = mathlab.forecast(cached_goals_model(day), h, a)
-        except (KeyError, ValueError):
-            pass  # a team without enough recent league games
+    goals = goals_forecast(h, a, day, fx["most_likely"]) if h and a and day else None
 
     return {
         "match": fx,
@@ -596,43 +612,22 @@ def standings():
         learn_crest(r["team"])
     return {"season": season, "table": rows}
 
-@app.get("/ratings", response_model=Ratings)
-def ratings():
-    """Massey power ratings for this season, with attack and defence from the goals model."""
-    season = mathlab.latest_season()
-    matches = mathlab.results(season=season)
-    if not matches:
-        raise HTTPException(404, "No results this season yet")
-    rating = mathlab.massey(matches)
-    played = Counter([m["home"] for m in matches] + [m["away"] for m in matches])
+@app.get("/projections", response_model=Projections)
+def projections(day: Optional[date] = Query(
+        None, alias="date", description="YYYY-MM-DD: the projections as they stood that morning. Defaults to now.")):
+    """Title, top 4 and relegation chances from simulating the rest of the season."""
+    last = mathlab.latest_result(before=day.isoformat() if day else None)
+    if not last:
+        raise HTTPException(404, "No results before that date")
+    through, season = last
+    upto = (date.fromisoformat(through) + timedelta(days=1)).isoformat()
     try:
-        model = cached_goals_model((date.today() + timedelta(days=1)).isoformat())
-    except ValueError:
-        model = {"attack": {}, "defence": {}}
-    order = sorted(rating, key=lambda t: -rating[t])
-    return {"season": season_label(season), "teams": [{
-        "rank": i, "team": t, "rating": round(rating[t], 2), "played": played[t],
-        "attack": round(model["attack"][t], 2) if t in model["attack"] else None,
-        "defence": round(model["defence"][t], 2) if t in model["defence"] else None,
-    } for i, t in enumerate(order, 1)]}
-
-@app.get("/chain", response_model=Chain)
-def chain(start: str = Query(..., alias="from"), goal: str = Query(..., alias="to")):
-    """The shortest chain of wins this season from one team to another."""
-    if start == goal:
-        raise HTTPException(400, "Pick two different teams")
-    matches = mathlab.results(season=mathlab.latest_season())
-    played = {m["home"] for m in matches} | {m["away"] for m in matches}
-    for t in (start, goal):
-        if t not in played:
-            raise HTTPException(404, f"{t} hasn't played a league game this season")
-    steps = []
-    for m in mathlab.beat_chain(matches, start, goal) or []:
-        home_won = m["hg"] > m["ag"]
-        steps.append({"date": m["date"], "home_team": m["home"], "away_team": m["away"],
-                      "home_goals": m["hg"], "away_goals": m["ag"],
-                      "winner": m["home"] if home_won else m["away"], "loser": m["away"] if home_won else m["home"]})
-    return {"start": start, "goal": goal, "steps": steps}
+        sim = cached_projections(season, upto)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    book = crests()
+    return {"season": season_label(season), "through": through, "games_left": sim["games_left"], "sims": sim["sims"],
+            "teams": [dict(t, position=i, crest=book.get(t["team"])) for i, t in enumerate(sim["teams"], 1)]}
 
 @app.get("/teams", response_model=Teams)
 def teams():
@@ -687,6 +682,8 @@ def get_prediction(
         proba = P.predict(home, away)
     except ValueError as e:
         raise HTTPException(404, str(e))
+    goals = goals_forecast(home, away, (date.today() + timedelta(days=1)).isoformat(), max(proba, key=proba.get))
+    predicted = goals and goals["predicted"]
 
     return {
         "home_team": home,
@@ -697,4 +694,5 @@ def get_prediction(
             "away_win": proba["A"],
         },
         "most_likely": max(proba, key=proba.get),
+        "predicted": predicted,
     }

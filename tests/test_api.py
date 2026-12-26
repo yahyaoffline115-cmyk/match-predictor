@@ -49,6 +49,8 @@ def test_fixtures_have_forecasts(client, fake_espn):
     p = upcoming["forecast"]
     assert abs(p["home_win"] + p["draw"] + p["away_win"] - 1) < 0.01
     assert upcoming["most_likely"] in {"H", "D", "A"}
+    s = upcoming["predicted"]  # the predicted score agrees with the forecast's pick
+    assert {"H": s["home"] > s["away"], "D": s["home"] == s["away"], "A": s["home"] < s["away"]}[upcoming["most_likely"]]
 
     finished = by_id["740901"]
     assert finished["home"]["display_name"] == "Man United"
@@ -91,28 +93,37 @@ def test_match_centre(client, fake_espn):
 
 
 def test_match_centre_goals_model(client, fake_espn):
-    goals = client.get("/match/740901").json()["goals"]
+    body = client.get("/match/740901").json()
+    goals = body["goals"]
     assert goals["home_xg"] > 0 and goals["away_xg"] > 0
-    assert abs(sum(goals["outcome"].values()) - 1) < 1e-3
     assert len(goals["grid"]) == 6 and len(goals["top"]) == 3
+    assert 0 < goals["btts"] < 1 and 0 < goals["over_2_5"] < 1
+    assert 0 < goals["home_clean_sheet"] < 1 and 0 < goals["away_clean_sheet"] < 1
+    assert goals["predicted"] == body["match"]["predicted"]  # one predicted score everywhere
 
 
-def test_ratings(client):
-    body = client.get("/ratings").json()
+def test_projections_mid_season(client, fake_espn):
+    body = client.get("/projections", params={"date": "2024-12-27"}).json()
     teams = body["teams"]
-    assert body["season"] == "2024-25" and len(teams) == 20
-    assert [t["rank"] for t in teams] == list(range(1, 21))
-    assert abs(sum(t["rating"] for t in teams)) < 0.05  # ratings sum to zero
-    assert teams[0]["rating"] >= teams[-1]["rating"] and teams[0]["attack"] is not None
+    assert body["season"] == "2024-25" and body["through"] == "2024-12-26" and body["sims"] == 10000
+    assert len(teams) == 20 and [t["position"] for t in teams] == list(range(1, 21))
+    assert body["games_left"] == 380 - sum(t["played"] for t in teams) // 2
+    assert abs(sum(t["title"] for t in teams) - 1) < 1e-3
+    assert abs(sum(t["top4"] for t in teams) - 4) < 1e-3
+    assert abs(sum(t["relegation"] for t in teams) - 3) < 1e-3
+    assert all(t["expected_points"] >= t["points"] for t in teams)
+    assert teams[0]["team"] == "Liverpool" and teams[0]["title"] > 0.5
+    # the three most likely to go down that Boxing Day were the three that did
+    down = sorted(teams, key=lambda t: -t["relegation"])[:3]
+    assert {t["team"] for t in down} == {"Southampton", "Ipswich", "Leicester"}
 
 
-def test_beat_chain(client):
-    body = client.get("/chain", params={"from": "Southampton", "to": "Liverpool"}).json()
-    steps = body["steps"]
-    assert steps[0]["winner"] == "Southampton" and steps[-1]["loser"] == "Liverpool"
-    assert all(a["loser"] == b["winner"] for a, b in zip(steps, steps[1:]))
-    assert client.get("/chain", params={"from": "Arsenal", "to": "Arsenal"}).status_code == 400
-    assert client.get("/chain", params={"from": "Arsenal", "to": "Coventry"}).status_code == 404
+def test_projections_after_the_season_match_the_final_table(client, fake_espn):
+    body = client.get("/projections").json()  # the bundled data ends with 2024-25
+    assert body["games_left"] == 0
+    assert body["teams"][0]["team"] == "Liverpool" and body["teams"][0]["title"] == 1
+    assert {t["team"] for t in body["teams"] if t["relegation"] == 1} == {"Southampton", "Ipswich", "Leicester"}
+    assert client.get("/projections", params={"date": "1990-01-01"}).status_code == 404
 
 
 def test_match_centre_managers_and_photos(client, fake_espn):
@@ -243,4 +254,4 @@ def test_health_and_predict_still_work(client):
     h = client.get("/health").json()
     assert h["status"] == "ok" and h["matches"] >= 3800 and h["live_source"] == "ESPN"
     p = client.get("/predict", params={"home": "Arsenal", "away": "Chelsea"})
-    assert p.status_code == 200
+    assert p.status_code == 200 and p.json()["predicted"] is not None
