@@ -26,9 +26,9 @@ function Marks({ p, showOff = true }) {
   )
 }
 
-// Photos to try in order: ESPN's headshot, then the Wikimedia Commons backup.
+// Photos to try in order: ESPN's headshot, API-Football's, then the Wikimedia Commons backup.
 function usePhotos(person) {
-  const sources = [person?.photo, person?.photo_alt].filter(Boolean)
+  const sources = [person?.photo, person?.photo_api, person?.photo_alt].filter(Boolean)
   const [tried, setTried] = useState(0)
   const src = sources[tried] || null
   return { src, backup: Boolean(src) && src === person?.photo_alt, next: () => setTried(n => n + 1) }
