@@ -9,6 +9,7 @@ from collections import Counter
 import espn
 
 TLA_FIX = {"MNC": "MCI", "MAN": "MUN"}  # ESPN's codes for the Manchester clubs
+LOGO = "https://a.espncdn.com/i/teamlogos/soccer/500/{}.png"  # ESPN's crest for a team id
 
 STATUS = {
     "STATUS_POSTPONED": "POSTPONED",
@@ -85,14 +86,15 @@ def season_label(text):
 
 def team(t):
     t = t or {}
+    tid = str(t.get("id") or "")
     logos = t.get("logos") or [{}]
     tla = t.get("abbreviation")
     return {
-        "id": str(t.get("id") or ""),
+        "id": tid,
         "name": t.get("displayName") or t.get("name") or "TBD",
         "short_name": t.get("shortDisplayName") or t.get("name"),
         "tla": TLA_FIX.get(tla, tla),
-        "crest": t.get("logo") or logos[0].get("href"),
+        "crest": t.get("logo") or logos[0].get("href") or (LOGO.format(tid) if tid else None),
         "color": _hex(t.get("color")),
         "alt_color": _hex(t.get("alternateColor")),
     }
