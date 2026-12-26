@@ -95,6 +95,45 @@ function FormList({ team, items }) {
   )
 }
 
+// Dixon-Coles goals model: expected goals, the likeliest scores and a heat map of every score
+function GoalsCard({ g, home, away }) {
+  const max = Math.max(...g.grid.flat())
+  const o = g.outcome
+  return (
+    <div className="mc-card">
+      <h3>Goals model</h3>
+      <div className="xg">
+        <b className="h">{g.home_xg.toFixed(1)}</b><span>expected goals</span><b className="a">{g.away_xg.toFixed(1)}</b>
+      </div>
+      <div className="likely">
+        {g.top.map(s => <span key={`${s.home}${s.away}`} className="score-chip">{s.home}–{s.away} <small>{pct(s.p)}%</small></span>)}
+      </div>
+      <div className="heat" role="table" aria-label={`Chance of each exact score, ${teamName(home)} goals by row`}>
+        <div className="heat-row" role="row">
+          <span className="heat-corner" aria-hidden="true" />
+          {g.grid[0].map((_, j) => <span key={j} className="heat-head" role="columnheader">{j}</span>)}
+        </div>
+        {g.grid.map((row, i) => (
+          <div className="heat-row" role="row" key={i}>
+            <span className="heat-head" role="rowheader">{i}</span>
+            {row.map((p, j) => (
+              <span key={j} role="cell" className="heat-cell" style={{ '--a': (p / max).toFixed(3) }}
+                title={`${teamName(home)} ${i}–${j} ${teamName(away)}: ${(p * 100).toFixed(1)}%`}>
+                {p >= 0.01 ? Math.round(p * 100) : ''}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="muted small">
+        Rows: {teamName(home)} goals. Columns: {teamName(away)} goals. Overall: {teamName(home)} {pct(o.home_win)}%,
+        draw {pct(o.draw)}%, {teamName(away)} {pct(o.away_win)}%. Each side's goals are a Poisson process fitted to two
+        years of results, with recent games counting more.
+      </p>
+    </div>
+  )
+}
+
 function ForecastTab({ d }) {
   const m = d.match
   const fc = m.forecast
@@ -130,6 +169,7 @@ function ForecastTab({ d }) {
           </>
         )}
       </div>
+      {d.goals && <GoalsCard g={d.goals} home={m.home} away={m.away} />}
       <div className="mc-card">
         <h3>Form going in</h3>
         <div className="form2">

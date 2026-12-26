@@ -25,6 +25,16 @@ Every colour is a CSS variable, so a theme is one block of values. Fonts
 - **Table:** live standings with European and relegation zones, recent form and a marker on teams playing now
 - **Model:** how it works, headline accuracy, and an "any matchup" predictor
 
+## The math
+
+The **Math Lab** section and each match centre show three pieces of math, all in `mathlab.py` and written by hand with NumPy:
+
+- **Goals model (Dixon & Coles, 1997):** each side's goals are Poisson, with `log(rate) = base + home + attack(team) − defence(opponent)`. It's fitted by iteratively reweighted least squares, where each step solves the normal equations `(XᵀWX + λR)β = XᵀWz`, with time-decay weights and a ridge term, plus a grid-searched correction for low scores. It gives expected goals, win/draw/loss and the chance of every exact score, using only results from before kick-off.
+- **Power ratings (Massey, 1997):** solve the linear system `Mr = p` (games-between-teams matrix times ratings equals goal difference) with one row swapped for "ratings sum to zero". A rating is goals per game better than average, adjusted for opponents.
+- **Beat chains (graph theory):** results form a directed graph from winner to loser, and a breadth-first search finds the shortest chain of wins between two teams.
+
+Endpoints: `GET /ratings`, `GET /chain?from=Arsenal&to=Chelsea`, and `goals` in `GET /match/{id}`.
+
 ## How it fits together
 
 | Piece | What it does |

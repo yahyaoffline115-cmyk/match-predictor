@@ -2,7 +2,8 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import List, Optional
 
@@ -16,6 +17,7 @@ import espn
 import feed
 import fetch
 import history
+import mathlab
 import photos
 import predict as P
 import teams as T
@@ -40,6 +42,7 @@ def refresh_data():
     refresh_state["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     known_teams.cache_clear()
     cached_predict.cache_clear()
+    cached_goals_model.cache_clear()
     form_guide.cache_clear()
 
 
@@ -269,6 +272,45 @@ class Form(BaseModel):
     home: List[Result] = []
     away: List[Result] = []
 
+class ScoreChance(BaseModel):
+    home: int
+    away: int
+    p: float
+
+class GoalsForecast(BaseModel):
+    home_xg: float
+    away_xg: float
+    outcome: Probabilities
+    top: List[ScoreChance]
+    grid: List[List[float]]
+    rho: float
+
+class RatingRow(BaseModel):
+    rank: int
+    team: str
+    rating: float
+    played: int
+    attack: Optional[float] = None
+    defence: Optional[float] = None
+
+class Ratings(BaseModel):
+    season: Optional[str] = None
+    teams: List[RatingRow]
+
+class ChainStep(BaseModel):
+    date: str
+    home_team: str
+    away_team: str
+    home_goals: int
+    away_goals: int
+    winner: str
+    loser: str
+
+class Chain(BaseModel):
+    start: str
+    goal: str
+    steps: List[ChainStep]
+
 class MatchCentre(BaseModel):
     match: Fixture
     venue: Optional[str] = None
@@ -282,6 +324,7 @@ class MatchCentre(BaseModel):
     inputs: Optional[Inputs] = None
     form: Form
     h2h: List[Meeting] = []
+    goals: Optional[GoalsForecast] = None
 
 # ---------- helpers ----------
 
@@ -301,6 +344,16 @@ def known_teams():
 @lru_cache(maxsize=1024)
 def cached_predict(home, away, match_date):
     return P.predict(home, away, match_date)
+
+
+@lru_cache(maxsize=32)
+def cached_goals_model(day):
+    """The goals model fitted on results before `day`, so it never sees the match it predicts."""
+    return mathlab.goals_model(day)
+
+
+def season_label(code):
+    return f"20{code[:2]}-{code[2:]}" if code and len(code) == 4 else code
 
 
 @lru_cache(maxsize=1)
@@ -431,8 +484,8 @@ def root():
     return {
         "service": "PRE-MATCH",
         "docs": "/docs",
-        "endpoints": ["/health", "/fixtures", "/match/{id}", "/standings",
-                      "/teams", "/matches", "/predict"],
+        "endpoints": ["/health", "/fixtures", "/match/{id}", "/standings", "/ratings",
+                      "/chain", "/teams", "/matches", "/predict"],
     }
 
 @app.get("/health", response_model=Health)
@@ -509,6 +562,13 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
     for x in meetings:
         x["home_crest"], x["away_crest"] = book.get(x["home_team"]), book.get(x["away_team"])
 
+    goals = None
+    if h and a and day:
+        try:
+            goals = mathlab.forecast(cached_goals_model(day), h, a)
+        except (KeyError, ValueError):
+            pass  # a team without enough recent league games
+
     return {
         "match": fx,
         **feed.game_info(raw),
@@ -520,6 +580,7 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         "inputs": inputs,
         "form": form,
         "h2h": meetings,
+        "goals": goals,
     }
 
 @app.get("/standings", response_model=Standings)
@@ -534,6 +595,44 @@ def standings():
         r["form"] = guide.get(name, [])
         learn_crest(r["team"])
     return {"season": season, "table": rows}
+
+@app.get("/ratings", response_model=Ratings)
+def ratings():
+    """Massey power ratings for this season, with attack and defence from the goals model."""
+    season = mathlab.latest_season()
+    matches = mathlab.results(season=season)
+    if not matches:
+        raise HTTPException(404, "No results this season yet")
+    rating = mathlab.massey(matches)
+    played = Counter([m["home"] for m in matches] + [m["away"] for m in matches])
+    try:
+        model = cached_goals_model((date.today() + timedelta(days=1)).isoformat())
+    except ValueError:
+        model = {"attack": {}, "defence": {}}
+    order = sorted(rating, key=lambda t: -rating[t])
+    return {"season": season_label(season), "teams": [{
+        "rank": i, "team": t, "rating": round(rating[t], 2), "played": played[t],
+        "attack": round(model["attack"][t], 2) if t in model["attack"] else None,
+        "defence": round(model["defence"][t], 2) if t in model["defence"] else None,
+    } for i, t in enumerate(order, 1)]}
+
+@app.get("/chain", response_model=Chain)
+def chain(start: str = Query(..., alias="from"), goal: str = Query(..., alias="to")):
+    """The shortest chain of wins this season from one team to another."""
+    if start == goal:
+        raise HTTPException(400, "Pick two different teams")
+    matches = mathlab.results(season=mathlab.latest_season())
+    played = {m["home"] for m in matches} | {m["away"] for m in matches}
+    for t in (start, goal):
+        if t not in played:
+            raise HTTPException(404, f"{t} hasn't played a league game this season")
+    steps = []
+    for m in mathlab.beat_chain(matches, start, goal) or []:
+        home_won = m["hg"] > m["ag"]
+        steps.append({"date": m["date"], "home_team": m["home"], "away_team": m["away"],
+                      "home_goals": m["hg"], "away_goals": m["ag"],
+                      "winner": m["home"] if home_won else m["away"], "loser": m["away"] if home_won else m["home"]})
+    return {"start": start, "goal": goal, "steps": steps}
 
 @app.get("/teams", response_model=Teams)
 def teams():
