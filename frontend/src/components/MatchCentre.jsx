@@ -82,7 +82,10 @@ function FormList({ team, items }) {
             <li key={r.date}>
               <span className={`fchip f-${r.result}`}>{r.result}</span>
               <span className="fscore">{r.gf}–{r.ga}</span>
-              <span className="fopp">{r.venue === 'H' ? 'v' : '@'} {r.opponent}</span>
+              <span className="fopp">
+                <Orb team={{ display_name: r.opponent, crest: r.crest }} size={18} />
+                <span>{r.venue === 'H' ? 'v' : '@'} {r.opponent}</span>
+              </span>
               <span className="fdate">{shortDate(r.date)}</span>
             </li>
           ))}
@@ -140,9 +143,9 @@ function ForecastTab({ d }) {
               {d.h2h.map(x => (
                 <li key={x.date}>
                   <span className="fdate">{shortDate(x.date)}</span>
-                  <span className="r">{x.home_team}</span>
+                  <span className="tm r"><span>{x.home_team}</span><Orb team={{ display_name: x.home_team, crest: x.home_crest }} size={18} /></span>
                   <span className="hs">{x.home_goals}–{x.away_goals}</span>
-                  <span>{x.away_team}</span>
+                  <span className="tm"><Orb team={{ display_name: x.away_team, crest: x.away_crest }} size={18} /><span>{x.away_team}</span></span>
                 </li>
               ))}
             </ul>

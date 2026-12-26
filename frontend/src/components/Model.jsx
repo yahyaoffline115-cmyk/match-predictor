@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getJSON } from '../api'
-import { Section } from './ui'
+import { Orb, Section } from './ui'
 import { pct } from '../util'
 
 export default function Model() {
@@ -29,6 +29,7 @@ export default function Model() {
 
 function Predictor() {
   const [teams, setTeams] = useState([])
+  const [crests, setCrests] = useState({})
   const [home, setHome] = useState('')
   const [away, setAway] = useState('')
   const [result, setResult] = useState(null)
@@ -36,7 +37,7 @@ function Predictor() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    getJSON('/teams').then(d => setTeams(d.teams)).catch(() => setError('Could not load teams'))
+    getJSON('/teams').then(d => { setTeams(d.teams); setCrests(d.crests || {}) }).catch(() => setError('Could not load teams'))
   }, [])
 
   async function predict() {
@@ -76,19 +77,19 @@ function Predictor() {
       {error && <p className="pred-err">{error}</p>}
       {result && (
         <div className="pred-out">
-          <PredBar label={result.home_team} value={result.probabilities.home_win} color="var(--home)" />
+          <PredBar label={result.home_team} crest={crests[result.home_team] ?? null} value={result.probabilities.home_win} color="var(--home)" />
           <PredBar label="Draw" value={result.probabilities.draw} color="#C9D2E0" />
-          <PredBar label={result.away_team} value={result.probabilities.away_win} color="var(--away)" />
+          <PredBar label={result.away_team} crest={crests[result.away_team] ?? null} value={result.probabilities.away_win} color="var(--away)" />
         </div>
       )}
     </div>
   )
 }
 
-function PredBar({ label, value, color }) {
+function PredBar({ label, value, color, crest }) {
   return (
     <div className="pbar">
-      <span className="pl">{label}</span>
+      <span className="pl">{crest !== undefined && <Orb team={{ display_name: label, crest }} size={20} />}<span>{label}</span></span>
       <span className="pt"><span className="pf gel" style={{ width: `${value * 100}%`, backgroundColor: color }} /></span>
       <span className="pp">{pct(value)}%</span>
     </div>
