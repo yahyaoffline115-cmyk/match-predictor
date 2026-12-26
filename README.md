@@ -10,9 +10,10 @@ probabilities from a calibrated random forest trained on 10+ seasons of results.
 
 ## Design
 
-A single page with Y2K shapes in black and gold: charcoal screens, gold
-buttons and metallic gold scores on warm off-white. A night mode switches to
-true black and remembers the choice.
+A single page in full Y2K style: a holographic pastel background, frosted-glass
+panels, glossy gel buttons, chrome scores, iridescent title bars and neon CRT
+screens. A night mode switches to deep-space indigo with neon glows and
+remembers the choice.
 Every colour is a CSS variable, so a theme is one block of values. Fonts
 (Michroma, Chakra Petch, Silkscreen) are self-hosted with @fontsource.
 
