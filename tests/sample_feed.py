@@ -248,7 +248,7 @@ def _roster(abbr, side, eid):
         plays = [{"substitution": True, "clock": {"displayValue": f"{m}'"}} for m in (on, off) if m is not None]
         roster.append({
             "active": True, "starter": starter, "jersey": number,
-            "athlete": {"id": f"{abbr}{number}", "displayName": name, "fullName": name},
+            "athlete": {"id": f"{CLUBS[abbr][0]}{int(number):02d}", "displayName": name, "fullName": name},
             "position": {"name": pos, "displayName": pos, "abbreviation": pos},
             "formationPlace": str(i + 1) if starter else "0",
             "subbedIn": on is not None, "subbedOut": off is not None, "plays": plays,
@@ -256,6 +256,17 @@ def _roster(abbr, side, eid):
                       {"name": "yellowCards", "value": int("y" in flags)}, {"name": "redCards", "value": 0}],
         })
     return {"homeAway": side, "formation": formation, "team": team(abbr), "roster": roster}
+
+
+# Two clubs list their manager (in ESPN's two shapes); the others don't.
+MANAGERS = {
+    "360": {"coach": [{"id": "9101", "firstName": "Ruben", "lastName": "Amorim"}]},
+    "364": {"team": {"coach": {"id": "9102", "displayName": "Arne Slot"}}},
+}
+
+
+def team_roster(team_id):
+    return {"team": {"id": team_id}, "athletes": [], **MANAGERS.get(str(team_id), {})}
 
 
 def summary(eid, day=DAY):
