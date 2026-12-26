@@ -37,6 +37,23 @@ STATS = [
     ("saves", "Saves", ""),
 ]
 
+# Player stats we read: our name -> ESPN stat names or abbreviations to try
+PLAYER_STATS = {
+    "goals": ("totalGoals", "G"),
+    "assists": ("goalAssists", "A"),
+    "shots": ("totalShots", "SH"),
+    "on_target": ("shotsOnTarget", "ST"),
+    "saves": ("saves", "SV"),
+    "conceded": ("goalsConceded", "GA"),
+    "fouls": ("foulsCommitted", "FC"),
+    "fouled": ("foulsSuffered", "FA"),
+    "offsides": ("offsides", "OF"),
+    "yellow": ("yellowCards", "YC"),
+    "red": ("redCards", "RC"),
+    "own_goals": ("ownGoals", "OG"),
+}
+RATED = {"LIVE", "HALFTIME", "FINISHED"}
+
 # Standings columns: our name -> ESPN stat names or abbreviations to try
 TABLE = {
     "played": ("gamesPlayed", "GP"),
@@ -335,7 +352,13 @@ def _short(name):
 def player(p):
     a = p.get("athlete") or {}
     pos = p.get("position") or {}
-    st = {s.get("name"): s.get("value", s.get("displayValue")) for s in p.get("stats") or []}
+    st = {}
+    for s in p.get("stats") or []:
+        for k in (s.get("name"), s.get("abbreviation")):
+            if k and k not in st:
+                st[k] = s.get("value", s.get("displayValue"))
+    counts = {key: next((_int(st[n]) for n in names if _int(st.get(n)) is not None), None)
+              for key, names in PLAYER_STATS.items()}
     subs = [(x.get("clock") or {}).get("displayValue") or "" for x in p.get("plays") or []
             if x.get("substitution")]
     name = a.get("displayName") or a.get("fullName") or "Unknown"
@@ -346,11 +369,8 @@ def player(p):
         "position": pos.get("abbreviation"),
         "starter": bool(p.get("starter")),
         "place": _int(p.get("formationPlace")) or 0,
-        "goals": _int(st.get("totalGoals")) or 0,
-        "own_goals": _int(st.get("ownGoals")) or 0,
-        "assists": _int(st.get("goalAssists")) or 0,
-        "yellow": _int(st.get("yellowCards")) or 0,
-        "red": _int(st.get("redCards")) or 0,
+        **{k: v or 0 for k, v in counts.items()},
+        "has_stats": any(v is not None for v in counts.values()),
         "sub_on": (subs[0] if subs else "") if _flag(p.get("subbedIn")) else None,
         "sub_off": (subs[-1] if subs else "") if _flag(p.get("subbedOut")) else None,
     }
@@ -448,3 +468,51 @@ def annotate(lineups_, moments):
             for k, c in count.items():
                 p[k] = max(p[k], c[p["name"]])
     return lineups_
+
+
+# ---------- player ratings ----------
+
+def _minute(text):
+    m = re.match(r"\s*(\d+)", text or "")
+    return int(m.group(1)) if m else None
+
+
+def rate(lineups_, score, status):
+    """PRE-MATCH's own player ratings, 3 to 10, from ESPN's match stats.
+
+    Not an official rating: a simple, open formula. Everyone who plays starts
+    at 6.0. Goals, assists, shots on target and saves add; cards, fouls, own
+    goals and goals conceded take away; a win adds 0.3 and a loss takes 0.3.
+    Marks the top-rated player and returns them, or None if nothing is rated.
+    """
+    if not lineups_ or status not in RATED or score.get("home") is None:
+        return None
+    best = None
+    for side, lu in lineups_.items():
+        gf, ga = score[side], score["away" if side == "home" else "home"]
+        result = 0.3 if gf > ga else -0.3 if gf < ga else 0.0
+        for p in [x for row in lu["lines"] for x in row] + lu["bench"]:
+            p["rating"], p["potm"] = None, False
+            came_on = p["sub_on"] is not None
+            if not p.get("has_stats") or not (p["starter"] or came_on):
+                continue
+            start = (_minute(p["sub_on"]) or 0) if came_on else 0
+            if status == "FINISHED" and (_minute(p["sub_off"]) or 90) - start < 10:
+                continue  # too little time to judge
+            role = _depth(p["position"]) if p["starter"] else None
+            r = 6.0 + result
+            r += 1.2 * p["goals"] + 0.8 * p["assists"]
+            r += 0.25 * p["on_target"] + 0.05 * max(p["shots"] - p["on_target"], 0)
+            r += 0.1 * p["fouled"] - 0.1 * p["fouls"] - 0.1 * p["offsides"]
+            r -= 0.4 * min(p["yellow"], 1) + 1.5 * min(p["red"], 1) + 1.0 * p["own_goals"]
+            if role == 0:  # keeper
+                r += 0.3 * p["saves"] - 0.4 * ga + (0.8 if ga == 0 else 0)
+            elif role in (1, 2):  # defenders and wing-backs
+                r += (0.5 if ga == 0 else 0) - 0.15 * ga
+            p["rating"] = round(min(10.0, max(3.0, r)), 1)
+            if best is None or p["rating"] > best[0]["rating"]:
+                best = (p, side)
+    if not best:
+        return None
+    best[0]["potm"] = True
+    return {"name": best[0]["name"], "side": best[1], "rating": best[0]["rating"]}

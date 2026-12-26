@@ -22,6 +22,14 @@ export default function App() {
   const viewing = useRef(null)
   const clicked = useRef(false)
   const slow = useSlowFlag(!home && !error)
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'day')
+
+  function toggleTheme() {
+    const next = theme === 'night' ? 'day' : 'night'
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem('prematch-theme', next) } catch { /* storage blocked: still switches */ }
+    setTheme(next)
+  }
 
   // The visitor's own date; the API moves it on to the next match day if needed.
   const loadHome = useCallback(async (quiet = false) => {
@@ -97,9 +105,14 @@ export default function App() {
             <a href="#table" className="pill">TABLE</a>
             <a href="#model" className="pill">MODEL</a>
           </nav>
-          <span className={`feed ${error && !home ? 'off' : ''} ${anyLive ? 'is-live' : ''}`}>
-            {anyLive && <span className="pulse" />}{feed}
-          </span>
+          <div className="top-tools">
+            <span className={`feed ${error && !home ? 'off' : ''} ${anyLive ? 'is-live' : ''}`}>
+              {anyLive && <span className="pulse" />}{feed}
+            </span>
+            <button type="button" className="theme-btn" onClick={toggleTheme} aria-pressed={theme === 'night'} aria-label="Night mode">
+              {theme === 'night' ? '☀ DAY' : '☾ NIGHT'}
+            </button>
+          </div>
         </header>
 
         {!home && !error && (

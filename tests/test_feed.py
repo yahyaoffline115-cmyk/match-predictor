@@ -95,6 +95,26 @@ def test_players_carry_goals_cards_and_subs():
     assert bench["Joshua Zirkzee"]["sub_on"] is None
 
 
+def test_player_ratings():
+    data = S.summary("740901")
+    lu = feed.annotate(feed.lineups(data), feed.timeline(data, "360"))
+    best = feed.rate(lu, {"home": 1, "away": 2}, "FINISHED")
+    assert best == {"name": "Mohamed Salah", "side": "away", "rating": 8.3}  # goal, assist, win
+    xi = {p["name"]: p for side in lu.values() for row in side["lines"] for p in row}
+    bench = {p["name"]: p for side in lu.values() for p in side["bench"]}
+    assert xi["Mohamed Salah"]["potm"] and not xi["Bruno Fernandes"]["potm"]
+    assert xi["Bruno Fernandes"]["rating"] > xi["Casemiro"]["rating"]  # a goal beats a yellow card
+    assert xi["Alisson"]["rating"] < 6.3  # keeper conceded
+    assert bench["Florian Wirtz"]["rating"] == 7.5  # came on and scored
+    assert bench["Joshua Zirkzee"]["rating"] is None  # never came on
+    assert all(3.0 <= p["rating"] <= 10.0 for p in xi.values())
+
+
+def test_no_ratings_before_kick_off():
+    lu = feed.lineups(S.summary("740901"))
+    assert feed.rate(lu, {"home": None, "away": None}, "SCHEDULED") is None
+
+
 def test_timeline():
     tl = feed.timeline(S.summary("740901"), "360")
     kinds = [m["type"] for m in tl]

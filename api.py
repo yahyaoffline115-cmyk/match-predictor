@@ -178,6 +178,8 @@ class Player(BaseModel):
     red: int = 0
     sub_on: Optional[str] = None
     sub_off: Optional[str] = None
+    rating: Optional[float] = None
+    potm: bool = False
 
 class Lineup(BaseModel):
     formation: Optional[str] = None
@@ -187,6 +189,11 @@ class Lineup(BaseModel):
 class Lineups(BaseModel):
     home: Lineup
     away: Lineup
+
+class Best(BaseModel):
+    name: str
+    side: str
+    rating: float
 
 class StatRow(BaseModel):
     key: str
@@ -241,6 +248,7 @@ class MatchCentre(BaseModel):
     referee: Optional[str] = None
     attendance: Optional[int] = None
     lineups: Optional[Lineups] = None
+    best: Optional[Best] = None
     stats: List[StatRow] = []
     timeline: List[Moment] = []
     inputs: Optional[Inputs] = None
@@ -391,8 +399,10 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
     home_id = fx["home"]["id"]
     moments = feed.timeline(raw, home_id)
     lineups = feed.lineups(raw)
+    best = None
     if lineups:
         feed.annotate(lineups, moments)
+        best = feed.rate(lineups, fx["score"], fx["status"])
 
     day = fx["kickoff"][:10] or None
     inputs = None
@@ -414,6 +424,7 @@ def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
         "match": fx,
         **feed.game_info(raw),
         "lineups": lineups,
+        "best": best,
         "stats": feed.stats(raw, home_id),
         "timeline": moments,
         "inputs": inputs,
