@@ -10,6 +10,10 @@ import espn
 
 TLA_FIX = {"MNC": "MCI", "MAN": "MUN"}  # ESPN's codes for the Manchester clubs
 LOGO = "https://a.espncdn.com/i/teamlogos/soccer/500/{}.png"  # ESPN's crest for a team id
+# ESPN headshots by person id. Not every player or manager has one; the app
+# falls back to the shirt number or initials when an image is missing.
+HEADSHOT = "https://a.espncdn.com/i/headshots/soccer/players/full/{}.png"
+COACH_PHOTO = "https://a.espncdn.com/i/headshots/soccer/coaches/full/{}.png"
 
 STATUS = {
     "STATUS_POSTPONED": "POSTPONED",
@@ -340,6 +344,30 @@ def timeline(data, home_id):
 
 # ---------- lineups ----------
 
+def _photo(person, pattern):
+    """A headshot URL: ESPN's own if it sends one, else built from a numeric id."""
+    shot = person.get("headshot")
+    href = shot.get("href") if isinstance(shot, dict) else shot if isinstance(shot, str) else None
+    pid = str(person.get("id") or "")
+    return href or (pattern.format(pid) if pid.isdigit() else None)
+
+
+def manager(data):
+    """The manager from a roster payload (a summary roster or a team's squad), if listed."""
+    for source in (data, data.get("team") or {}):
+        for key in ("coach", "coaches", "manager"):
+            c = source.get(key)
+            if isinstance(c, list):
+                c = c[0] if c else None
+            if not isinstance(c, dict):
+                continue
+            name = c.get("displayName") or c.get("fullName") or " ".join(
+                x for x in (c.get("firstName"), c.get("lastName")) if x)
+            if name:
+                return {"name": name, "photo": _photo(c, COACH_PHOTO)}
+    return None
+
+
 def _flag(v):
     return bool(v.get("didSub", True)) if isinstance(v, dict) else bool(v)
 
@@ -364,6 +392,7 @@ def player(p):
     name = a.get("displayName") or a.get("fullName") or "Unknown"
     return {
         "name": name,
+        "photo": _photo(a, HEADSHOT),
         "short": a.get("shortName") or _short(name),
         "number": str(p.get("jersey") or ""),
         "position": pos.get("abbreviation"),
