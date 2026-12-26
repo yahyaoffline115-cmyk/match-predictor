@@ -33,6 +33,7 @@ def fake_espn(monkeypatch):
     monkeypatch.setattr(espn, "scoreboard", board)
     monkeypatch.setattr(espn, "standings", S.standings)
     monkeypatch.setattr(espn, "summary", lambda eid: S.summary(eid))
+    monkeypatch.setattr(espn, "team_roster", S.team_roster)
     return seen
 
 
@@ -86,6 +87,25 @@ def test_match_centre(client, fake_espn):
     assert [row["label"] for row in body["inputs"]["rows"]][0] == "Points per game, last 5"
     assert len(body["form"]["home"]) == 5 and body["form"]["home"][-1]["result"] in "WDL"
     assert body["h2h"] and {body["h2h"][0]["home_team"], body["h2h"][0]["away_team"]} == {"Man United", "Liverpool"}
+
+
+def test_match_centre_managers_and_photos(client, fake_espn):
+    body = client.get("/match/740901").json()
+    assert body["managers"]["home"]["name"] == "Ruben Amorim"
+    assert body["managers"]["away"]["name"] == "Arne Slot"
+    keeper = body["lineups"]["home"]["lines"][0][0]
+    assert keeper["photo"].endswith("/players/full/36031.png")
+    spurs = client.get("/match/740902").json()
+    assert spurs["managers"] == {"home": None, "away": None}  # not listed: left out, no error
+
+
+def test_managers_are_optional_when_espn_fails(client, fake_espn, monkeypatch):
+    def down(team_id):
+        raise espn.UpstreamError("timeout")
+
+    monkeypatch.setattr(espn, "team_roster", down)
+    r = client.get("/match/740901")
+    assert r.status_code == 200 and r.json()["managers"]["home"] is None
 
 
 def test_match_centre_before_kick_off(client, fake_espn):
