@@ -271,3 +271,13 @@ a.mrow:hover .m-go { color: var(--accent); }
   .tl-row { grid-template-columns: minmax(0, 1fr) 50px minmax(0, 1fr); }
   .mo b { font-size: 13px; }
 }
+
+/* ---------- crests in lists ---------- */
+
+.fopp { display: flex; align-items: center; gap: 6px; }
+.fopp > span:not(.orb), .h2h .tm > span:not(.orb), .pl > span:not(.orb) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h2h .tm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.h2h .tm.r { justify-content: flex-end; }
+.pl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.pbar { grid-template-columns: 140px minmax(0, 1fr) 44px; }
+@media (max-width: 600px) { .pbar { grid-template-columns: 112px minmax(0, 1fr) 40px; } }
