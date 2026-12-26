@@ -95,20 +95,29 @@ function FormList({ team, items }) {
   )
 }
 
-// Dixon-Coles goals model: expected goals, the likeliest scores and a heat map of every score
-function GoalsCard({ g, home, away }) {
+// the goals model: a predicted score, the usual goal markets and the chance of every score
+function ScoreCard({ g, home, away }) {
   const max = Math.max(...g.grid.flat())
-  const o = g.outcome
+  const markets = [
+    ['Both teams score', g.btts],
+    ['Over 2.5 goals', g.over_2_5],
+    [`${teamName(home)} clean sheet`, g.home_clean_sheet],
+    [`${teamName(away)} clean sheet`, g.away_clean_sheet],
+  ]
   return (
     <div className="mc-card">
-      <h3>Goals model</h3>
-      <div className="xg">
-        <b className="h">{g.home_xg.toFixed(1)}</b><span>expected goals</span><b className="a">{g.away_xg.toFixed(1)}</b>
+      <h3>Score prediction</h3>
+      <div className="pscore">
+        <span className="nm">{teamName(home)}</span>
+        <b>{g.predicted.home}–{g.predicted.away}</b>
+        <span className="nm">{teamName(away)}</span>
       </div>
-      <div className="likely">
-        {g.top.map(s => <span key={`${s.home}${s.away}`} className="score-chip">{s.home}–{s.away} <small>{pct(s.p)}%</small></span>)}
-      </div>
-      <div className="heat" role="table" aria-label={`Chance of each exact score, ${teamName(home)} goals by row`}>
+      <p className="xg-line">Expected goals <b className="h">{g.home_xg.toFixed(1)}</b> – <b className="a">{g.away_xg.toFixed(1)}</b></p>
+      <ul className="markets">
+        {markets.map(([label, p]) => <li key={label}><span>{label}</span><b>{pct(p)}%</b></li>)}
+      </ul>
+      <h4 className="heat-title">Chance of each score</h4>
+      <div className="heat" role="table" aria-label={`Chance of each score, ${teamName(home)} goals by row, ${teamName(away)} goals by column`}>
         <div className="heat-row" role="row">
           <span className="heat-corner" aria-hidden="true" />
           {g.grid[0].map((_, j) => <span key={j} className="heat-head" role="columnheader">{j}</span>)}
@@ -119,17 +128,13 @@ function GoalsCard({ g, home, away }) {
             {row.map((p, j) => (
               <span key={j} role="cell" className="heat-cell" style={{ '--a': (p / max).toFixed(3) }}
                 title={`${teamName(home)} ${i}–${j} ${teamName(away)}: ${(p * 100).toFixed(1)}%`}>
-                {p >= 0.01 ? Math.round(p * 100) : ''}
+                {p >= 0.01 ? `${Math.round(p * 100)}` : ''}
               </span>
             ))}
           </div>
         ))}
       </div>
-      <p className="muted small">
-        Rows: {teamName(home)} goals. Columns: {teamName(away)} goals. Overall: {teamName(home)} {pct(o.home_win)}%,
-        draw {pct(o.draw)}%, {teamName(away)} {pct(o.away_win)}%. Each side's goals are a Poisson process fitted to two
-        years of results, with recent games counting more.
-      </p>
+      <p className="muted small">Rows are {teamName(home)} goals, columns {teamName(away)} goals, in %.</p>
     </div>
   )
 }
@@ -169,7 +174,7 @@ function ForecastTab({ d }) {
           </>
         )}
       </div>
-      {d.goals && <GoalsCard g={d.goals} home={m.home} away={m.away} />}
+      {d.goals?.predicted && <ScoreCard g={d.goals} home={m.home} away={m.away} />}
       <div className="mc-card">
         <h3>Form going in</h3>
         <div className="form2">
