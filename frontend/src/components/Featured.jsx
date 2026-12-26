@@ -50,7 +50,11 @@ export default function Featured({ f }) {
         <div className="hero-foot">
           {f.forecast ? (
             <div className="hero-fc">
-              <div className="hero-fc-label">{scored ? 'PRE-MATCH FORECAST' : 'FORECAST'}<Verdict f={f} /></div>
+              <div className="hero-fc-label">
+                {scored ? 'PRE-MATCH FORECAST' : 'FORECAST'}
+                {f.predicted && ` · PREDICTED ${f.predicted.home}–${f.predicted.away}`}
+                <Verdict f={f} />
+              </div>
               <HeroBar fc={f.forecast} home={f.home} away={f.away} />
             </div>
           ) : (
