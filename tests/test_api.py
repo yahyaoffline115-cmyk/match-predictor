@@ -113,6 +113,22 @@ def test_backup_photos_and_managers_from_wikidata(client, fake_espn, monkeypatch
     assert client.get("/health").json()["photo_clubs"] == 4
 
 
+def test_api_football_photos_and_manager(client, fake_espn, monkeypatch):
+    import apifootball
+    monkeypatch.setattr(apifootball, "enabled", lambda: True)
+    monkeypatch.setattr(apifootball, "squad", lambda team, known: [
+        {"name": "D. Solanke", "number": 19, "photo": "https://media.api-sports.io/football/players/3.png"}]
+        if team["name"].startswith("Tottenham") else [])
+    monkeypatch.setattr(apifootball, "coach", lambda team, known: {"name": "Thomas Frank", "photo": "https://x/70.png"}
+                        if team["name"].startswith("Tottenham") else None)
+    body = client.get("/match/740902").json()
+    solanke = body["lineups"]["home"]["lines"][-1][0]
+    assert solanke["name"] == "Dominic Solanke" and solanke["photo_api"].endswith("/3.png")
+    assert body["managers"]["home"] == {"name": "Thomas Frank", "photo": None, "photo_api": "https://x/70.png",
+                                        "photo_alt": None, "photo_credit": None}
+    assert client.get("/health").json()["api_football"]["on"] is True
+
+
 def test_uncredited_photos_are_not_used(client, fake_espn, monkeypatch):
     monkeypatch.setitem(photos.state, "squads", photos.parse(S.WIKIDATA))
     monkeypatch.setattr(photos, "credits", lambda files: {f: None for f in files})

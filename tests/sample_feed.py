@@ -294,6 +294,32 @@ COMMONS = {"query": {"pages": [
 ]}}
 
 
+# API-Football replies (photos are made-up links)
+def api_reply(response):
+    return {"get": "x", "errors": [], "results": len(response), "response": response}
+
+
+API_TEAMS = {"tottenham": [{"team": {"id": 47, "name": "Tottenham", "country": "England", "national": False}},
+                           {"team": {"id": 9047, "name": "Tottenham U21", "country": "England", "national": False}}],
+             "wolverhampton": [{"team": {"id": 39, "name": "Wolves", "country": "England", "national": False}}]}
+API_SQUADS = {
+    47: {"team": {"id": 47, "name": "Tottenham"}, "players": [
+        {"id": 1, "name": "G. Vicario", "number": 1, "photo": "https://media.api-sports.io/football/players/1.png"},
+        {"id": 2, "name": "Cristian Romero", "number": 17, "photo": "https://media.api-sports.io/football/players/2.png"},
+        {"id": 3, "name": "D. Solanke", "number": 19, "photo": "https://media.api-sports.io/football/players/3.png"},
+        {"id": 4, "name": "Someone Else", "number": 8, "photo": "https://media.api-sports.io/football/players/4.png"}]},
+    39: {"team": {"id": 39, "name": "Wolves"}, "players": [
+        {"id": 5, "name": "J. Strand Larsen", "number": 9, "photo": "https://media.api-sports.io/football/players/5.png"}]},
+}
+API_COACHES = {47: [{"id": 70, "name": "T. Frank", "firstname": "Thomas", "lastname": "Frank",
+                     "photo": "https://media.api-sports.io/football/coachs/70.png",
+                     "career": [{"team": {"id": 47}, "start": "2025-06-12", "end": None},
+                                {"team": {"id": 55}, "start": "2018-10-16", "end": "2025-06-11"}]}],
+               39: [{"id": 71, "name": "Old Boss", "firstname": "Old", "lastname": "Boss",
+                     "photo": "https://media.api-sports.io/football/coachs/71.png",
+                     "career": [{"team": {"id": 39}, "start": "2020-01-01", "end": "2024-01-01"}]}]}
+
+
 def team_roster(team_id):
     return {"team": {"id": team_id}, "athletes": [], **MANAGERS.get(str(team_id), {})}
 

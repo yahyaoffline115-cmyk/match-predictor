@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+import apifootball
 import db
 import espn
 import feed
@@ -83,6 +84,7 @@ class Health(BaseModel):
     refresh_result: Optional[dict | str] = None
     photo_clubs: int = 0
     photo_error: Optional[str] = None
+    api_football: dict = {}
 
 class Teams(BaseModel):
     teams: List[str]
@@ -179,6 +181,7 @@ class Credit(BaseModel):
 class Player(BaseModel):
     name: str
     photo: Optional[str] = None
+    photo_api: Optional[str] = None
     photo_alt: Optional[str] = None
     photo_credit: Optional[Credit] = None
     short: Optional[str] = None
@@ -206,6 +209,7 @@ class Lineups(BaseModel):
 class Manager(BaseModel):
     name: str
     photo: Optional[str] = None
+    photo_api: Optional[str] = None
     photo_alt: Optional[str] = None
     photo_credit: Optional[Credit] = None
 
@@ -361,8 +365,25 @@ def with_forecast(fx, known):
 
 
 def add_backup_photos(fx, lineups, managers):
-    """Wikimedia Commons photos for players and managers, used when ESPN has
-    none. Also fills in a manager ESPN doesn't list. Only credited photos."""
+    """Backup photos for when ESPN has none: API-Football's (if a key is set),
+    then Wikimedia Commons' (only credited ones). Also fills in a manager ESPN
+    doesn't list, from API-Football or Wikidata."""
+    known = known_teams()
+    for side in ("home", "away"):
+        if not apifootball.enabled():
+            break
+        if lineups:
+            api_squad = apifootball.squad(fx[side], known) or []
+            for p in [x for row in lineups[side]["lines"] for x in row] + lineups[side]["bench"]:
+                hit = apifootball.match(api_squad, p["name"], p["number"])
+                if hit:
+                    p["photo_api"] = hit["photo"]
+        boss = apifootball.coach(fx[side], known)
+        if boss and not managers.get(side):
+            managers[side] = {"name": boss["name"], "photo": None, "photo_api": boss["photo"]}
+        elif boss and photos.norm(boss["name"]) == photos.norm(managers[side]["name"]):
+            managers[side]["photo_api"] = boss["photo"]
+
     wanted = []
     for side in ("home", "away"):
         squad = photos.squad_for(fx[side])
@@ -427,6 +448,7 @@ def health():
         "refresh_result": refresh_state["result"],
         "photo_clubs": len(photos.state["squads"]),
         "photo_error": photos.state["error"],
+        "api_football": {"on": apifootball.enabled(), **apifootball.status},
     }
 
 @app.get("/fixtures", response_model=Fixtures)
