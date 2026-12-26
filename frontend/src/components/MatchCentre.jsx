@@ -217,7 +217,7 @@ function LineupsTab({ d }) {
       </p>
     )
   }
-  return <Pitch lineups={d.lineups} home={d.match.home} away={d.match.away} />
+  return <Pitch lineups={d.lineups} home={d.match.home} away={d.match.away} best={d.best} live={isLive(d.match)} />
 }
 
 export default function MatchCentre({ id, onClose }) {
