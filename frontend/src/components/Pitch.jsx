@@ -2,6 +2,16 @@ import { Ico } from './ui'
 import { inkOn, kits, teamName } from '../util'
 
 const surname = p => (p.short || p.name).replace(/^\p{Lu}\.\s+/u, '')
+const band = r => (r >= 8 ? 'r8' : r >= 7 ? 'r7' : r >= 6 ? 'r6' : 'r5')
+
+function Rating({ value }) {
+  if (value == null) return null
+  return <span className={`rt ${band(value)}`} title="PRE-MATCH rating">{value.toFixed(1)}</span>
+}
+
+function Star({ p }) {
+  return p.potm ? <span className="potm" role="img" aria-label="Top rated">★</span> : null
+}
 
 function Marks({ p, showOff = true }) {
   const card = p.red > 0 ? 'red' : p.yellow > 0 ? 'yellow' : null
@@ -18,8 +28,8 @@ function Marks({ p, showOff = true }) {
 function Man({ p, kit }) {
   return (
     <div className="man">
-      <span className="shirt gel" style={{ backgroundColor: kit, color: inkOn(kit) }}>{p.number}</span>
-      <span className="man-name" title={p.name}>{surname(p)}</span>
+      <span className="shirt gel" style={{ backgroundColor: kit, color: inkOn(kit) }}>{p.number}<Rating value={p.rating} /></span>
+      <span className="man-name" title={p.name}><Star p={p} />{surname(p)}</span>
       <Marks p={p} />
     </div>
   )
@@ -48,9 +58,10 @@ function Bench({ team, players }) {
         {players.map(p => (
           <li key={`${p.number}-${p.name}`} className={p.sub_on != null ? 'used' : ''}>
             <span className="bn">{p.number}</span>
-            <span className="bname">{p.name}</span>
+            <span className="bname"><Star p={p} />{p.name}</span>
             {p.sub_on != null && <span className="on" title="Came on">▲{p.sub_on}</span>}
             <Marks p={p} />
+            <Rating value={p.rating} />
           </li>
         ))}
       </ul>
@@ -58,10 +69,17 @@ function Bench({ team, players }) {
   )
 }
 
-export default function Pitch({ lineups, home, away }) {
+export default function Pitch({ lineups, home, away, best, live }) {
   const kit = kits(home, away)
   return (
     <div className="lineups">
+      <div className="pitch-col">
+      {best && (
+        <p className="best">
+          <span className="potm" aria-hidden="true">★</span>
+          {live ? 'Top rated so far' : 'Player of the match'}: <b>{best.name}</b> <Rating value={best.rating} />
+        </p>
+      )}
       <div className="pitch scr">
         <i className="pl-mid" aria-hidden="true" />
         <i className="pl-circle" aria-hidden="true" />
@@ -71,6 +89,13 @@ export default function Pitch({ lineups, home, away }) {
         <Half side="away" lineup={lineups.away} kit={kit.away} />
         <Half side="home" lineup={lineups.home} kit={kit.home} />
         <div className="pitch-tag bottom">{teamName(home).toUpperCase()} · {lineups.home.formation || 'XI'}</div>
+      </div>
+      {best && (
+        <p className="muted small rate-note">
+          Ratings are PRE-MATCH's own, worked out from ESPN's match stats (goals, assists, shots, saves, cards)
+          and the result. They aren't official.
+        </p>
+      )}
       </div>
       <div className="bench">
         <Bench team={home} players={lineups.home.bench} />

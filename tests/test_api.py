@@ -80,6 +80,7 @@ def test_match_centre(client, fake_espn):
     assert body["venue"] == "Old Trafford" and body["referee"] == "Michael Oliver"
     home = body["lineups"]["home"]
     assert home["formation"] == "4-2-3-1" and [len(x) for x in home["lines"]] == [1, 4, 2, 3, 1]
+    assert body["best"] == {"name": "Mohamed Salah", "side": "away", "rating": 8.3}
     assert body["stats"][0]["label"] == "Possession"
     assert body["timeline"][0]["player"] == "Bruno Fernandes"
     assert [row["label"] for row in body["inputs"]["rows"]][0] == "Points per game, last 5"

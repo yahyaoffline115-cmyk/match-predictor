@@ -10,13 +10,17 @@ probabilities from a calibrated random forest trained on 10+ seasons of results.
 
 ## Design
 
-A single page in a Y2K style: chrome Michroma headings, Chakra Petch text,
-Silkscreen pixel labels, gel buttons and CRT-blue screens. Fonts are
-self-hosted with @fontsource, so nothing loads from Google.
+A single page in full Y2K style: a holographic pastel background, frosted-glass
+panels, glossy gel buttons, chrome scores, iridescent title bars and neon CRT
+screens. A night mode switches to deep-space indigo with neon glows and
+remembers the choice.
+Every colour is a CSS variable, so a theme is one block of values. Fonts
+(Michroma, Chakra Petch, Silkscreen) are self-hosted with @fontsource.
 
 - **Featured match:** the live game, or else the next kick-off, with scorers and the forecast
 - **Matches:** a strip of the season's match days; each day lists kick-offs, live clocks, scores and forecast bars, and finished games show whether the model called it
-- **Match centre:** open any match (or share its `#match-<id>` link) for the forecast and the numbers behind it, form going in, past meetings, lineups on a pitch with goals, cards and subs, team stats and a timeline. Live matches refresh every 30 seconds.
+- **Match centre:** open any match (or share its `#match-<id>` link) for the forecast and the numbers behind it, form going in, past meetings, lineups on a pitch with goals, cards, subs and player ratings, team stats and a timeline. Live matches refresh every 30 seconds.
+- **Player ratings:** PRE-MATCH's own 3–10 ratings, worked out in `feed.rate()` from ESPN's match stats (goals, assists, shots, saves, cards, fouls, goals conceded) and the result. They're a simple open formula, not official ratings.
 - **Table:** live standings with European and relegation zones, recent form and a marker on teams playing now
 - **Model:** how it works, headline accuracy, and an "any matchup" predictor
 
