@@ -8,6 +8,17 @@ from a calibrated random forest trained on 10+ seasons of results.
 - **Live data:** [football-data.org](https://www.football-data.org) (fixtures, scores, table, crests)
 - **Model data:** [football-data.co.uk](https://www.football-data.co.uk) results, including shots on target
 
+## Design
+
+A single page in a Y2K style: chrome Michroma headings, Chakra Petch text,
+Silkscreen pixel labels, gel buttons and CRT-blue screens. Fonts are
+self-hosted with @fontsource, so nothing loads from Google.
+
+- **Featured match:** the live game, or else the next kick-off, with the score and forecast
+- **Matches:** the matchweek with status, crests, scores and forecast bars, filterable by live, upcoming or results; finished games show whether the model called it
+- **Table:** standings with Champions League and relegation zones and recent form
+- **Model:** how it works, headline accuracy, and an "any matchup" predictor
+
 ## How it fits together
 
 | Piece | What it does |
