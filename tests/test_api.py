@@ -90,6 +90,31 @@ def test_match_centre(client, fake_espn):
     assert body["h2h"] and {body["h2h"][0]["home_team"], body["h2h"][0]["away_team"]} == {"Man United", "Liverpool"}
 
 
+def test_match_centre_goals_model(client, fake_espn):
+    goals = client.get("/match/740901").json()["goals"]
+    assert goals["home_xg"] > 0 and goals["away_xg"] > 0
+    assert abs(sum(goals["outcome"].values()) - 1) < 1e-3
+    assert len(goals["grid"]) == 6 and len(goals["top"]) == 3
+
+
+def test_ratings(client):
+    body = client.get("/ratings").json()
+    teams = body["teams"]
+    assert body["season"] == "2024-25" and len(teams) == 20
+    assert [t["rank"] for t in teams] == list(range(1, 21))
+    assert abs(sum(t["rating"] for t in teams)) < 0.05  # ratings sum to zero
+    assert teams[0]["rating"] >= teams[-1]["rating"] and teams[0]["attack"] is not None
+
+
+def test_beat_chain(client):
+    body = client.get("/chain", params={"from": "Southampton", "to": "Liverpool"}).json()
+    steps = body["steps"]
+    assert steps[0]["winner"] == "Southampton" and steps[-1]["loser"] == "Liverpool"
+    assert all(a["loser"] == b["winner"] for a, b in zip(steps, steps[1:]))
+    assert client.get("/chain", params={"from": "Arsenal", "to": "Arsenal"}).status_code == 400
+    assert client.get("/chain", params={"from": "Arsenal", "to": "Coventry"}).status_code == 404
+
+
 def test_match_centre_managers_and_photos(client, fake_espn):
     body = client.get("/match/740901").json()
     assert body["managers"]["home"]["name"] == "Ruben Amorim"
