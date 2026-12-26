@@ -15,6 +15,8 @@ def client():
     api.cached_predict.cache_clear()
     api.known_teams.cache_clear()
     api.form_guide.cache_clear()
+    api.crest_book.clear()
+    api._crest_checked[0] = 0.0
     return TestClient(api.app)
 
 
@@ -89,6 +91,15 @@ def test_match_centre_before_kick_off(client, fake_espn):
     body = client.get("/match/740903").json()
     assert body["lineups"] is None and body["stats"] == [] and body["timeline"] == []
     assert body["inputs"]["rows"] and body["form"]["away"]
+
+
+def test_crests_for_form_meetings_and_the_predictor(client, fake_espn):
+    body = client.get("/match/740901").json()
+    assert any(r["crest"] for r in body["form"]["home"])
+    first = body["h2h"][0]
+    assert first["home_crest"].endswith(".png") and first["away_crest"].endswith(".png")
+    teams = client.get("/teams").json()
+    assert teams["crests"]["Arsenal"].endswith("/359.png")
 
 
 def test_match_ids_are_checked(client, fake_espn):
