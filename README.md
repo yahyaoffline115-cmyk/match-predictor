@@ -27,13 +27,12 @@ Every colour is a CSS variable, so a theme is one block of values. Fonts
 
 ## The math
 
-The **Math Lab** section and each match centre show three pieces of math, all in `mathlab.py` and written by hand with NumPy:
+All in `mathlab.py`, written by hand with NumPy:
 
-- **Goals model (Dixon & Coles, 1997):** each side's goals are Poisson, with `log(rate) = base + home + attack(team) − defence(opponent)`. It's fitted by iteratively reweighted least squares, where each step solves the normal equations `(XᵀWX + λR)β = XᵀWz`, with time-decay weights and a ridge term, plus a grid-searched correction for low scores. It gives expected goals, win/draw/loss and the chance of every exact score, using only results from before kick-off.
-- **Power ratings (Massey, 1997):** solve the linear system `Mr = p` (games-between-teams matrix times ratings equals goal difference) with one row swapped for "ratings sum to zero". A rating is goals per game better than average, adjusted for opponents.
-- **Beat chains (graph theory):** results form a directed graph from winner to loser, and a breadth-first search finds the shortest chain of wins between two teams.
+- **Goals model (Dixon & Coles, 1997):** each side's goals are Poisson, with `log(rate) = base + home + attack(team) − defence(opponent)`. It's fitted by iteratively reweighted least squares, where each step solves the normal equations `(XᵀWX + λR)β = XᵀWz`, with time-decay weights, a ridge term and a grid-searched correction for low scores. It only uses results from before kick-off. It gives every match a **predicted score** (the likeliest score for the result the main model picks), expected goals, both-teams-to-score, over 2.5 goals, clean sheets and the chance of every exact score.
+- **Season projections:** the table's PROJECTED view plays the rest of the season 10,000 times. The games left are every home-and-away pairing not played yet (20 × 19 = 380 in a season). Each simulated season draws every team's strength from the fit's uncertainty, a multivariate normal with covariance `(XᵀWX + λR)⁻¹` sampled through its Cholesky factor, then draws each game's goals from Poisson. Teams are ranked on points, goal difference, then goals scored. That gives each team's average final points, its title, top 4 and relegation chances, and how often it finishes in each place. On 26 December 2024 it gave Liverpool a 68% title chance and had Southampton, Ipswich and Leicester as the three likeliest to go down, which is how 2024-25 ended.
 
-Endpoints: `GET /ratings`, `GET /chain?from=Arsenal&to=Chelsea`, and `goals` in `GET /match/{id}`.
+Endpoints: `GET /projections` (add `?date=2024-12-27` to see them as they stood on any day), `predicted` on every fixture and in `/predict`, and `goals` in `GET /match/{id}`.
 
 ## How it fits together
 
