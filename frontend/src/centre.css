@@ -293,3 +293,17 @@ a.mrow:hover .m-go { color: var(--accent); }
 .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
 body { transition: background-color .25s, color .25s; }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
+
+/* ---------- player ratings ---------- */
+
+.shirt { position: relative; }
+.rt { display: inline-block; min-width: 27px; padding: 1px 4px; border-radius: 5px; text-align: center; font: 700 10px/1.35 var(--text); color: #141710; }
+.shirt .rt { position: absolute; top: -8px; right: -19px; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.r8 { background: #7BC74D; }
+.r7 { background: #B8D05E; }
+.r6 { background: #E3B23C; }
+.r5 { background: #E0704A; }
+.potm { margin-right: 3px; color: var(--hot); }
+.best { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 14px; color: var(--body); }
+.best b { color: var(--ink); }
+.rate-note { margin: 10px 2px 0; }
