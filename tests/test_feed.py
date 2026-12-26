@@ -95,6 +95,22 @@ def test_players_carry_goals_cards_and_subs():
     assert bench["Joshua Zirkzee"]["sub_on"] is None
 
 
+def test_player_photos_come_from_the_player_id():
+    p = feed.player({"athlete": {"id": "12345", "displayName": "Bukayo Saka"}, "starter": True})
+    assert p["photo"].endswith("/headshots/soccer/players/full/12345.png")
+    own = feed.player({"athlete": {"id": "1", "displayName": "X", "headshot": {"href": "https://x/1.png"}}})
+    assert own["photo"] == "https://x/1.png"  # ESPN's own link wins
+    assert feed.player({"athlete": {"id": "MAN8", "displayName": "Y"}})["photo"] is None
+
+
+def test_managers_in_either_shape():
+    assert feed.manager(S.team_roster("360")) == {
+        "name": "Ruben Amorim", "photo": "https://a.espncdn.com/i/headshots/soccer/coaches/full/9101.png"}
+    assert feed.manager(S.team_roster("364"))["name"] == "Arne Slot"
+    assert feed.manager(S.team_roster("367")) is None
+    assert feed.manager({}) is None
+
+
 def test_player_ratings():
     data = S.summary("740901")
     lu = feed.annotate(feed.lineups(data), feed.timeline(data, "360"))
