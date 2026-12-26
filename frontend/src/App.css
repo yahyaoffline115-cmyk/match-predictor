@@ -34,6 +34,7 @@
   --home: #2F6BFF;
   --home-text: #2350D9;
   --away: #FF3EA5;
+  --away-rgb: 255, 62, 165;
   --away-text: #D4127F;
   --draw: #C9CEE6;
   --good: #12935A;
@@ -91,6 +92,7 @@
   --home: #4F86FF;
   --home-text: #8FB2FF;
   --away: #FF5BB8;
+  --away-rgb: 255, 91, 184;
   --away-text: #FF8FD0;
   --draw: #6F6A9C;
   --good: #6CFFB0;
