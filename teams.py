@@ -1,11 +1,12 @@
-"""Match football-data.org team names to the names in our results data.
+"""Match live-feed team names to the names in our results data.
 
-football-data.org says "Manchester United FC"; football-data.co.uk (our
-training data) says "Man United". Predictions need the second form.
+ESPN says "Manchester United" (football-data.org says "Manchester United FC");
+football-data.co.uk, our training data, says "Man United". Predictions need
+the last form.
 """
 import re
 
-# Normalised football-data.org name -> football-data.co.uk name.
+# Normalised live-feed name -> football-data.co.uk name.
 # Includes Championship clubs that could be promoted.
 ALIASES = {
     "manchester city": "Man City",
@@ -39,6 +40,11 @@ ALIASES = {
     "oxford united": "Oxford",
     "plymouth argyle": "Plymouth",
     "bournemouth": "Bournemouth",
+    "nottm forest": "Nott'm Forest",
+    "spurs": "Tottenham",
+    "man utd": "Man United",
+    "sheffield utd": "Sheffield United",
+    "wolverhampton": "Wolves",
 }
 
 
@@ -54,7 +60,7 @@ def normalise(name):
 
 
 def to_dataset_name(team, known=None):
-    """football-data.org team dict (or plain name) -> our dataset's name.
+    """Team dict from the live feed (or a plain name) -> our dataset's name.
 
     known: optional set of names in the database. When given, names we
     can't place return None instead of a guess, so the caller can show
@@ -62,7 +68,8 @@ def to_dataset_name(team, known=None):
     """
     candidates = []
     if isinstance(team, dict):
-        candidates = [team.get("name"), team.get("shortName")]
+        candidates = [team.get(k) for k in
+                      ("name", "shortName", "short_name", "displayName", "shortDisplayName")]
     else:
         candidates = [team]
 
