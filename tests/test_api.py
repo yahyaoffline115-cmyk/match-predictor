@@ -1,0 +1,162 @@
+from datetime import date
+
+import pytest
+import requests
+from fastapi.testclient import TestClient
+
+import api
+import espn
+import sample_feed as S
+
+
+@pytest.fixture
+def client():
+    espn.clear_cache()
+    api.cached_predict.cache_clear()
+    api.known_teams.cache_clear()
+    api.form_guide.cache_clear()
+    api.crest_book.clear()
+    api._crest_checked[0] = 0.0
+    return TestClient(api.app)
+
+
+@pytest.fixture
+def fake_espn(monkeypatch):
+    days = sorted({espn._calendar_day(c) for c in S.calendar()})
+    seen = []
+
+    def board(day):
+        seen.append(day)
+        return S.scoreboard(day)
+
+    monkeypatch.setattr(espn, "match_days", lambda: (days, "2026-27"))
+    monkeypatch.setattr(espn, "scoreboard", board)
+    monkeypatch.setattr(espn, "standings", S.standings)
+    monkeypatch.setattr(espn, "summary", lambda eid: S.summary(eid))
+    return seen
+
+
+def test_fixtures_have_forecasts(client, fake_espn):
+    body = client.get("/fixtures", params={"date": "2026-12-26"}).json()
+    assert body["date"] == "2026-12-26" and body["season"] == "2026-27"
+    assert "2027-01-02" in body["days"]
+    by_id = {f["id"]: f for f in body["fixtures"]}
+
+    upcoming = by_id["740903"]
+    assert upcoming["home"]["display_name"] == "Arsenal"
+    p = upcoming["forecast"]
+    assert abs(p["home_win"] + p["draw"] + p["away_win"] - 1) < 0.01
+    assert upcoming["most_likely"] in {"H", "D", "A"}
+
+    finished = by_id["740901"]
+    assert finished["home"]["display_name"] == "Man United"
+    assert finished["score"] == {"home": 1, "away": 2}
+    assert finished["forecast"] is not None  # the pre-match forecast
+    assert len(finished["goals"]) == 3
+
+    assert by_id["740902"]["away"]["display_name"] == "Wolves"
+    assert [f["kickoff"] for f in body["fixtures"]] == sorted(f["kickoff"] for f in body["fixtures"])
+
+
+def test_a_day_without_matches_moves_to_the_next_match_day(client, fake_espn):
+    body = client.get("/fixtures", params={"date": "2026-12-23"}).json()
+    assert body["date"] == "2026-12-25"
+    assert fake_espn[-1] == date(2026, 12, 25)
+    after_season = client.get("/fixtures", params={"date": "2027-06-01"}).json()
+    assert after_season["date"] == body["days"][-1]
+
+
+def test_unknown_team_gets_a_note_not_an_error(client, fake_espn):
+    f = {x["id"]: x for x in client.get("/fixtures", params={"date": "2026-12-26"}).json()["fixtures"]}
+    assert f["740904"]["forecast"] is None  # Coventry: no Premier League history in our data
+    assert "history" in f["740904"]["note"]
+
+
+def test_match_centre(client, fake_espn):
+    r = client.get("/match/740901")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["match"]["status"] == "FINISHED" and body["match"]["forecast"]
+    assert body["venue"] == "Old Trafford" and body["referee"] == "Michael Oliver"
+    home = body["lineups"]["home"]
+    assert home["formation"] == "4-2-3-1" and [len(x) for x in home["lines"]] == [1, 4, 2, 3, 1]
+    assert body["stats"][0]["label"] == "Possession"
+    assert body["timeline"][0]["player"] == "Bruno Fernandes"
+    assert [row["label"] for row in body["inputs"]["rows"]][0] == "Points per game, last 5"
+    assert len(body["form"]["home"]) == 5 and body["form"]["home"][-1]["result"] in "WDL"
+    assert body["h2h"] and {body["h2h"][0]["home_team"], body["h2h"][0]["away_team"]} == {"Man United", "Liverpool"}
+
+
+def test_match_centre_before_kick_off(client, fake_espn):
+    body = client.get("/match/740903").json()
+    assert body["lineups"] is None and body["stats"] == [] and body["timeline"] == []
+    assert body["inputs"]["rows"] and body["form"]["away"]
+
+
+def test_crests_for_form_meetings_and_the_predictor(client, fake_espn):
+    body = client.get("/match/740901").json()
+    assert any(r["crest"] for r in body["form"]["home"])
+    first = body["h2h"][0]
+    assert first["home_crest"].endswith(".png") and first["away_crest"].endswith(".png")
+    teams = client.get("/teams").json()
+    assert teams["crests"]["Arsenal"].endswith("/359.png")
+
+
+def test_match_ids_are_checked(client, fake_espn):
+    assert client.get("/match/not-a-number").status_code == 422
+
+
+def test_standings(client, fake_espn):
+    body = client.get("/standings").json()
+    rows = body["table"]
+    assert body["season"] == "2026-27"
+    assert rows[0]["team"]["display_name"] == "Arsenal" and rows[0]["points"] == 42
+    assert rows[0]["zone"] == "ucl" and rows[-1]["zone"] == "rel"
+    assert all(len(r["form"]) <= 5 for r in rows)
+    assert rows[0]["form"], "form comes from our results database"
+
+
+def test_upstream_failure_is_a_502(client, monkeypatch):
+    def boom(*a, **k):
+        raise requests.ConnectionError("down")
+
+    monkeypatch.setattr(espn.requests, "get", boom)
+    assert client.get("/standings").status_code == 502
+    assert client.get("/fixtures").status_code == 502
+
+
+def test_unknown_match_is_a_404(client, monkeypatch):
+    class Missing:
+        status_code = 404
+
+    monkeypatch.setattr(espn.requests, "get", lambda *a, **k: Missing())
+    assert client.get("/match/123").status_code == 404
+
+
+def test_stale_cache_is_served_when_espn_fails(client, monkeypatch):
+    class Ok:
+        status_code = 200
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return S.standings()
+
+    monkeypatch.setattr(espn.requests, "get", lambda *a, **k: Ok())
+    assert len(client.get("/standings").json()["table"]) == 20
+
+    # expire the cache, then make ESPN fail: the last good copy comes back
+    for k, (exp, data) in list(espn._cache.items()):
+        espn._cache[k] = (0, data)
+    monkeypatch.setattr(espn.requests, "get",
+                        lambda *a, **k: (_ for _ in ()).throw(requests.Timeout("slow")))
+    assert len(client.get("/standings").json()["table"]) == 20
+    assert espn.status["last_error"].endswith("Timeout")
+
+
+def test_health_and_predict_still_work(client):
+    h = client.get("/health").json()
+    assert h["status"] == "ok" and h["matches"] >= 3800 and h["live_source"] == "ESPN"
+    p = client.get("/predict", params={"home": "Arsenal", "away": "Chelsea"})
+    assert p.status_code == 200
