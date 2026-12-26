@@ -59,6 +59,47 @@
   color-scheme: light;
 }
 
+[data-theme="night"] {
+  /* retro military, night: blackout olive with brighter signal colours */
+  --accent: #8FA64C;
+  --accent-hover: #A2B95A;
+  --accent-rgb: 143, 166, 76;
+  --on-accent: #141710;
+  --ink: #ECE5CD;
+  --soft: #A39F82;
+  --body: #CFC9AE;
+  --paper: #12150E;
+  --card: #1B1F15;
+  --line: #313726;
+  --line2: #262B1D;
+  --hover: #22271A;
+  --chip: #2A3020;
+  --screen: #0E110A;
+  --scr-edge: #2A3220;
+  --scr-line: #333B26;
+  --scr-input: #181D11;
+  --live: #D24A34;
+  --home: #6A93B8;
+  --away: #D47744;
+  --draw: #7F7A5E;
+  --good: #A6D16F;
+  --bad: #EC9274;
+  --win-bg: #273419;
+  --draw-bg: #272B1F;
+  --loss-bg: #3B241A;
+  --z-ucl: #6A93B8;
+  --z-uel: #E3A03F;
+  --z-uecl: #8DAE52;
+  --z-rel: #D2523E;
+  --orb-bg: #EFE9D6;
+  --orb-ring: #3A4129;
+  --logo-fill: #2A3020;
+  --logo-hi: #EFE9D6;
+  --shadow-rgb: 0, 0, 0;
+  --backdrop: rgba(5, 6, 3, .7);
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
 
 body {

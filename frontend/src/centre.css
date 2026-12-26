@@ -281,3 +281,15 @@ a.mrow:hover .m-go { color: var(--accent); }
 .pl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .pbar { grid-template-columns: 140px minmax(0, 1fr) 44px; }
 @media (max-width: 600px) { .pbar { grid-template-columns: 112px minmax(0, 1fr) 40px; } }
+
+/* ---------- night mode switch ---------- */
+
+.top-tools { display: flex; align-items: center; gap: 8px; }
+.theme-btn {
+  min-height: 34px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  font: 600 12px var(--text); letter-spacing: .08em; cursor: pointer;
+}
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+body { transition: background-color .25s, color .25s; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
