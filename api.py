@@ -1,14 +1,64 @@
-from fastapi import FastAPI, HTTPException, Query
+import os
+import threading
+import time
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timezone
+from functools import lru_cache
+from typing import List, Optional
+
+from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import List
+
 import db
+import espn
+import feed
+import fetch
+import history
 import predict as P
+import teams as T
+
+# ---------- background refresh of this season's results ----------
+# Predictions use each team's recent form, so the database needs the latest
+# results. On start-up (Render wakes the free instance on the first request)
+# and then every REFRESH_HOURS, pull the current seasons from
+# football-data.co.uk. Set REFRESH_ON_START=0 to turn this off (tests do).
+
+REFRESH_HOURS = float(os.environ.get("REFRESH_HOURS", "6"))
+REFRESH_ON_START = os.environ.get("REFRESH_ON_START", "1") != "0"
+refresh_state = {"last_run": None, "result": None}
+
+
+def refresh_data():
+    try:
+        refresh_state["result"] = fetch.refresh_current()
+    except Exception as e:  # never let a refresh take the API down
+        refresh_state["result"] = f"failed: {e}"
+    refresh_state["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    known_teams.cache_clear()
+    cached_predict.cache_clear()
+    form_guide.cache_clear()
+
+
+def _refresh_loop():
+    while True:
+        refresh_data()
+        time.sleep(REFRESH_HOURS * 3600)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    if REFRESH_ON_START:
+        threading.Thread(target=_refresh_loop, daemon=True).start()
+    yield
+
 
 app = FastAPI(
-    title="Match Predictor",
-    description="Premier League match outcome probabilities from a calibrated random forest.",
-    version="0.1.0",
+    title="PRE-MATCH",
+    description=("Premier League fixtures, live scores, lineups and the table from ESPN, "
+                 "with outcome probabilities from a calibrated random forest."),
+    version="0.3.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -23,9 +73,16 @@ app.add_middleware(
 class Health(BaseModel):
     status: str
     matches: int
+    latest_match: Optional[str] = None
+    live_source: str
+    live_last_ok: Optional[str] = None
+    live_last_error: Optional[str] = None
+    last_refresh: Optional[str] = None
+    refresh_result: Optional[dict | str] = None
 
 class Teams(BaseModel):
     teams: List[str]
+    crests: dict[str, str] = {}
 
 class Probabilities(BaseModel):
     home_win: float = Field(..., ge=0, le=1)
@@ -49,22 +106,333 @@ class Match(BaseModel):
 class Matches(BaseModel):
     matches: List[Match]
 
+class Team(BaseModel):
+    id: Optional[str] = None
+    name: str
+    short_name: Optional[str] = None
+    display_name: str
+    tla: Optional[str] = None
+    crest: Optional[str] = None
+    color: Optional[str] = None
+    alt_color: Optional[str] = None
+
+class Score(BaseModel):
+    home: Optional[int] = None
+    away: Optional[int] = None
+
+class Goal(BaseModel):
+    minute: Optional[str] = None
+    type: str
+    side: str
+    player: Optional[str] = None
+
+class Fixture(BaseModel):
+    id: str
+    kickoff: str
+    status: str
+    clock: Optional[str] = None
+    detail: Optional[str] = None
+    home: Team
+    away: Team
+    score: Score
+    goals: List[Goal] = []
+    venue: Optional[str] = None
+    forecast: Optional[Probabilities] = None
+    most_likely: Optional[str] = None
+    note: Optional[str] = None
+
+class Fixtures(BaseModel):
+    date: str
+    days: List[str]
+    season: Optional[str] = None
+    fixtures: List[Fixture]
+
+class TableRow(BaseModel):
+    position: int
+    team: Team
+    played: int
+    won: int
+    draw: int
+    lost: int
+    goals_for: int
+    goals_against: int
+    goal_difference: int
+    points: int
+    form: List[str] = []
+    zone: Optional[str] = None
+    zone_label: Optional[str] = None
+
+class Standings(BaseModel):
+    season: Optional[str] = None
+    table: List[TableRow]
+
+class Player(BaseModel):
+    name: str
+    short: Optional[str] = None
+    number: Optional[str] = None
+    position: Optional[str] = None
+    goals: int = 0
+    own_goals: int = 0
+    assists: int = 0
+    yellow: int = 0
+    red: int = 0
+    sub_on: Optional[str] = None
+    sub_off: Optional[str] = None
+
+class Lineup(BaseModel):
+    formation: Optional[str] = None
+    lines: List[List[Player]]
+    bench: List[Player]
+
+class Lineups(BaseModel):
+    home: Lineup
+    away: Lineup
+
+class StatRow(BaseModel):
+    key: str
+    label: str
+    home: float
+    away: float
+    unit: str = ""
+
+class Moment(BaseModel):
+    type: str
+    minute: Optional[str] = None
+    side: Optional[str] = None
+    player: Optional[str] = None
+    detail: Optional[str] = None
+
+class Result(BaseModel):
+    date: str
+    opponent: str
+    venue: str
+    gf: int
+    ga: int
+    result: str
+    crest: Optional[str] = None
+
+class Meeting(BaseModel):
+    date: str
+    home_team: str
+    away_team: str
+    home_goals: int
+    away_goals: int
+    home_crest: Optional[str] = None
+    away_crest: Optional[str] = None
+
+class InputRow(BaseModel):
+    label: str
+    home: Optional[float] = None
+    away: Optional[float] = None
+    better: Optional[str] = None
+
+class Inputs(BaseModel):
+    rows: List[InputRow]
+    h2h: Optional[float] = None
+    meetings: int = 0
+
+class Form(BaseModel):
+    home: List[Result] = []
+    away: List[Result] = []
+
+class MatchCentre(BaseModel):
+    match: Fixture
+    venue: Optional[str] = None
+    referee: Optional[str] = None
+    attendance: Optional[int] = None
+    lineups: Optional[Lineups] = None
+    stats: List[StatRow] = []
+    timeline: List[Moment] = []
+    inputs: Optional[Inputs] = None
+    form: Form
+    h2h: List[Meeting] = []
+
+# ---------- helpers ----------
+
+NO_HISTORY = "No forecast yet: not enough Premier League history"
+
+
+@lru_cache(maxsize=1)
+def known_teams():
+    conn = db.get_connection()
+    rows = conn.execute(
+        "SELECT home_team AS t FROM matches UNION SELECT away_team FROM matches"
+    ).fetchall()
+    conn.close()
+    return frozenset(r["t"] for r in rows)
+
+
+@lru_cache(maxsize=1024)
+def cached_predict(home, away, match_date):
+    return P.predict(home, away, match_date)
+
+
+@lru_cache(maxsize=1)
+def form_guide():
+    return history.form_guide()
+
+
+# Our dataset's team names -> crest URLs, learned from ESPN as teams turn up,
+# so form lists, past meetings and the predictor can show crests too.
+crest_book = {}
+_crest_checked = [0.0]
+
+
+def learn_crest(team):
+    if team.get("crest") and team.get("display_name"):
+        crest_book[team["display_name"]] = team["crest"]
+
+
+def crests():
+    """The crest book, topped up from the live table when it's thin."""
+    if len(crest_book) < 20 and time.time() - _crest_checked[0] > 600:
+        _crest_checked[0] = time.time()
+        try:
+            rows, _ = feed.table(espn.standings())
+        except (espn.UpstreamError, espn.NotFound):
+            rows = []
+        known = known_teams()
+        for r in rows:
+            learn_crest(dict(r["team"], display_name=T.to_dataset_name(r["team"], known) or r["team"]["name"]))
+    return crest_book
+
+
+def name_teams(fx, known):
+    """Add our dataset's names (good short labels, like "Wolves") and return them."""
+    names = []
+    for side in ("home", "away"):
+        t = fx[side] = dict(fx[side])
+        name = T.to_dataset_name(t, known)
+        t["display_name"] = name or t.get("short_name") or t["name"]
+        learn_crest(t)
+        names.append(name)
+    return names
+
+
+def with_forecast(fx, known):
+    fx = dict(fx, forecast=None, most_likely=None, note=None)
+    h, a = name_teams(fx, known)
+    if fx["status"] == "CANCELLED":
+        fx["note"] = "Cancelled"
+    elif not h or not a:
+        fx["note"] = NO_HISTORY
+    else:
+        try:
+            # History strictly before kick-off, so finished matches show the
+            # forecast the model would have made beforehand.
+            p = cached_predict(h, a, fx["kickoff"][:10])
+            fx["forecast"] = {"home_win": p["H"], "draw": p["D"], "away_win": p["A"]}
+            fx["most_likely"] = max(p, key=p.get)
+        except ValueError:
+            fx["note"] = NO_HISTORY
+    return fx, h, a
+
+
+def snap(days, target):
+    """target if it's a match day, else the next match day (or the last one)."""
+    if not days or target in days:
+        return target
+    return next((d for d in days if d >= target), days[-1])
+
+
+def live_call(fn, *args):
+    try:
+        return fn(*args)
+    except espn.NotFound:
+        raise HTTPException(404, "ESPN has no match with that id.")
+    except espn.UpstreamError as e:
+        raise HTTPException(502, f"Live data is unavailable right now ({e}).")
+
 # ---------- endpoints ----------
 
 @app.get("/")
 def root():
     return {
-        "service": "Match Predictor",
+        "service": "PRE-MATCH",
         "docs": "/docs",
-        "endpoints": ["/health", "/teams", "/matches", "/predict"],
+        "endpoints": ["/health", "/fixtures", "/match/{id}", "/standings",
+                      "/teams", "/matches", "/predict"],
     }
 
 @app.get("/health", response_model=Health)
 def health():
-    conn = db.get_connection()
-    n = conn.execute("SELECT COUNT(*) AS n FROM matches").fetchone()["n"]
-    conn.close()
-    return {"status": "ok", "matches": n}
+    return {
+        "status": "ok",
+        "matches": db.count_matches(),
+        "latest_match": db.latest_match_date(),
+        "live_source": "ESPN",
+        "live_last_ok": espn.status["last_ok"],
+        "live_last_error": espn.status["last_error"],
+        "last_refresh": refresh_state["last_run"],
+        "refresh_result": refresh_state["result"],
+    }
+
+@app.get("/fixtures", response_model=Fixtures)
+def fixtures(day: Optional[date] = Query(
+        None, alias="date",
+        description="YYYY-MM-DD. If there are no matches that day you get the next match day.")):
+    days, season = live_call(espn.match_days)
+    chosen = snap(days, day or datetime.now(timezone.utc).date())
+    board = live_call(espn.scoreboard, chosen)
+    known = known_teams()
+    events = filter(None, map(feed.event, board.get("events") or []))
+    out = sorted((with_forecast(e, known)[0] for e in events),
+                 key=lambda f: (f["kickoff"], f["home"]["name"]))
+    return {"date": chosen.isoformat(), "days": [d.isoformat() for d in days],
+            "season": season, "fixtures": out}
+
+@app.get("/match/{event_id}", response_model=MatchCentre)
+def match_centre(event_id: str = Path(..., pattern=r"^\d{1,12}$")):
+    raw = live_call(espn.summary, event_id)
+    base = feed.summary_event(raw)
+    if not base:
+        raise HTTPException(404, "ESPN has no match with that id.")
+    fx, h, a = with_forecast(base, known_teams())
+    home_id = fx["home"]["id"]
+    moments = feed.timeline(raw, home_id)
+    lineups = feed.lineups(raw)
+    if lineups:
+        feed.annotate(lineups, moments)
+
+    day = fx["kickoff"][:10] or None
+    inputs = None
+    if fx["forecast"]:
+        try:
+            inputs = P.explain(h, a, day)
+        except ValueError:
+            pass
+
+    book = crests()
+    form = {"home": history.recent(h, day) if h else [], "away": history.recent(a, day) if a else []}
+    for r in form["home"] + form["away"]:
+        r["crest"] = book.get(r["opponent"])
+    meetings = history.meetings(h, a, day) if h and a else []
+    for x in meetings:
+        x["home_crest"], x["away_crest"] = book.get(x["home_team"]), book.get(x["away_team"])
+
+    return {
+        "match": fx,
+        **feed.game_info(raw),
+        "lineups": lineups,
+        "stats": feed.stats(raw, home_id),
+        "timeline": moments,
+        "inputs": inputs,
+        "form": form,
+        "h2h": meetings,
+    }
+
+@app.get("/standings", response_model=Standings)
+def standings():
+    rows, season = feed.table(live_call(espn.standings))
+    if not rows:
+        raise HTTPException(502, "The live table is unavailable right now.")
+    known, guide = known_teams(), form_guide()
+    for r in rows:
+        name = T.to_dataset_name(r["team"], known)
+        r["team"]["display_name"] = name or r["team"].get("short_name") or r["team"]["name"]
+        r["form"] = guide.get(name, [])
+        learn_crest(r["team"])
+    return {"season": season, "table": rows}
 
 @app.get("/teams", response_model=Teams)
 def teams():
@@ -75,7 +443,9 @@ def teams():
         ORDER BY team
     """).fetchall()
     conn.close()
-    return {"teams": [r["team"] for r in rows]}
+    names = [r["team"] for r in rows]
+    book = crests()
+    return {"teams": names, "crests": {n: book[n] for n in names if n in book}}
 
 @app.get("/matches", response_model=Matches)
 def recent_matches(
