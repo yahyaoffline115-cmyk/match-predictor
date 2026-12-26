@@ -174,7 +174,7 @@ function ForecastTab({ d }) {
           </>
         )}
       </div>
-      {d.goals && <ScoreCard g={d.goals} home={m.home} away={m.away} />}
+      {d.goals?.predicted && <ScoreCard g={d.goals} home={m.home} away={m.away} />}
       <div className="mc-card">
         <h3>Form going in</h3>
         <div className="form2">
