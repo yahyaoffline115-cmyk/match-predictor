@@ -1,11 +1,15 @@
+import { useState } from 'react'
 import { isDone, outcome, pct, teamName } from '../util'
 
+// Club crest in a glossy orb; the club's initials if there's no crest or it won't load
 export function Orb({ team, size = 30 }) {
+  const [broken, setBroken] = useState(null)
+  const crest = team.crest && team.crest !== broken ? team.crest : null
   return (
     <span className="orb" style={{ width: size, height: size }} aria-hidden="true">
-      {team.crest
-        ? <img src={team.crest} alt="" loading="lazy" />
-        : <span className="orb-tla" style={{ fontSize: size * 0.3 }}>{team.tla || teamName(team).slice(0, 3)}</span>}
+      {crest
+        ? <img src={crest} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(crest)} />
+        : <span className="orb-tla" style={{ fontSize: size * 0.3 }}>{team.tla || teamName(team).slice(0, 3).toUpperCase()}</span>}
     </span>
   )
 }
