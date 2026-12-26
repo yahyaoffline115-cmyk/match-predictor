@@ -10,9 +10,9 @@ probabilities from a calibrated random forest trained on 10+ seasons of results.
 
 ## Design
 
-A single page with Y2K shapes in a retro military palette: olive drab, khaki,
-steel blue and rust, with brass headings, gel buttons and green-phosphor
-screens. A night mode switches to blackout olive and remembers the choice.
+A single page with Y2K shapes in black and gold: charcoal screens, gold
+buttons and metallic gold scores on warm off-white. A night mode switches to
+true black and remembers the choice.
 Every colour is a CSS variable, so a theme is one block of values. Fonts
 (Michroma, Chakra Petch, Silkscreen) are self-hosted with @fontsource.
 
