@@ -28,6 +28,11 @@ def test_team_fields():
     assert man["color"] == "#DA291C"
 
 
+def test_crest_falls_back_to_the_espn_logo_for_the_team_id():
+    assert feed.team({"id": "359", "displayName": "Arsenal"})["crest"].endswith("/soccer/500/359.png")
+    assert feed.team({})["crest"] is None
+
+
 def test_goals_on_the_scoreboard():
     g = events()["740901"]["goals"]
     assert [(x["minute"], x["side"], x["player"]) for x in g] == [
